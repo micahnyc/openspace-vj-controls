@@ -1,6 +1,7 @@
 /** Plain-language labels for mappings, used by the list and dialogs. */
 import type { ControllerProfile } from '../core/profile';
 import { findControl } from '../core/profile';
+import { portLabel } from '../core/devices';
 import { formatRate } from '../core/timeunits';
 import { LUA_DELTA_TIME, everyLabel, glideBeatsOf, type Binding, type MidiSource } from '../core/types';
 
@@ -25,6 +26,8 @@ export function sourceLabel(b: Binding, profile: ControllerProfile | undefined):
   const s = b.source;
   if (s.kind === 'beat') return `Every ${everyLabel(s.every)}`;
   if (s.kind === 'eq') return s.band === 'level' ? 'Audio level' : `EQ ${s.band}`;
+  // Profile controls are on the main port; on another port, name the port instead.
+  if (s.port) return `${portLabel(s.port, profile)} · ${midiAddress(s)}`;
   const control = profile ? findControl(profile, { kind: s.message === 'cc' ? 'cc' : 'noteon', channel: s.channel, number: s.number }) : undefined;
   return control ? control.label : midiAddress(s);
 }

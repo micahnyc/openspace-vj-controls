@@ -6,7 +6,6 @@
    * connected device to use for any device in the file that isn't plugged in.
    */
   import { show } from '../app/show.svelte';
-  import { midi } from '../inputs/midi/webmidi.svelte';
   import { allBindings, listScripts, type MappingFile } from '../presets/schema';
   import type { FsFileHandle } from '../presets/storage';
   import Dialog from './components/Dialog.svelte';
@@ -21,7 +20,8 @@
   const count = $derived(allBindings(pending.file).length);
   let scriptsOk = $state(false);
 
-  const connected = $derived(midi.inputs.filter((i) => i.state === 'connected').map((i) => i.name));
+  // Controllers, not ports: a multi-port device is listed once.
+  const connected = $derived(show.connectedUnits);
   const unmatched = $derived(
     Object.entries(pending.file.devices).filter(
       ([, d]) => !connected.some((n) => n === d.match || n.toLowerCase().includes(d.match.toLowerCase())),

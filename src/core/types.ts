@@ -30,6 +30,8 @@ export interface MidiSource {
   kind: 'midi';
   /** Device alias, a key of MappingFile.devices. */
   device: string;
+  /** Which of the device's ports, 2 and up (e.g. the MPK mini IV's DAW port). Absent = the main port. */
+  port?: number;
   /** 1-16 */
   channel: number;
   message: 'cc' | 'note';

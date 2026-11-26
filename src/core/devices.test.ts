@@ -1,18 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { aliasForPort } from './devices';
+import { aliasForUnit, portLabel, splitPort } from './devices';
+import { builtInProfiles } from '../profiles';
 
-const devices = { mpk: { match: 'MPK mini IV' }, apc: { match: 'APC40 mkII' } };
+const mpk = builtInProfiles.find((p) => p.name === 'Akai MPK mini IV');
 
-describe('aliasForPort', () => {
-  it('matches the exact port name', () => {
-    expect(aliasForPort(devices, 'MPK mini IV', ['MPK mini IV'])).toBe('mpk');
+describe('splitPort', () => {
+  it('treats a plain name as the main port', () => {
+    expect(splitPort('APC40 mkII', builtInProfiles)).toEqual({ unit: 'APC40 mkII', port: 1 });
+    expect(splitPort('MPK mini IV', builtInProfiles)).toEqual({ unit: 'MPK mini IV', port: 1 });
   });
-  it("doesn't give a unit's other ports the main port's mappings", () => {
-    const ports = ['MPK mini IV', 'MIDIIN2 (MPK mini IV)', 'MIDIIN3 (MPK mini IV)'];
-    expect(aliasForPort(devices, 'MIDIIN2 (MPK mini IV)', ports)).toBeUndefined();
-    expect(aliasForPort(devices, 'MIDIIN3 (MPK mini IV)', ports)).toBeUndefined();
+  it("groups Windows' extra ports under their controller, for any device", () => {
+    expect(splitPort('MIDIIN2 (MPK mini IV)', builtInProfiles)).toEqual({ unit: 'MPK mini IV', port: 2 });
+    expect(splitPort('MIDIIN4 (Some Synth)', builtInProfiles)).toEqual({ unit: 'Some Synth', port: 4 });
   });
-  it('still follows a renamed port when the saved name is not connected', () => {
-    expect(aliasForPort(devices, '2- APC40 mkII', ['2- APC40 mkII'])).toBe('apc');
+  it('uses profile port names for Windows MIDI Services / macOS naming', () => {
+    expect(splitPort('MPK Mini IV MIDI Port', builtInProfiles)).toEqual({ unit: 'MPK Mini IV', port: 1 });
+    expect(splitPort('MPK Mini IV DAW Port', builtInProfiles)).toEqual({ unit: 'MPK Mini IV', port: 2 });
+    expect(splitPort('MPK Mini IV Software Control Port', builtInProfiles)).toEqual({ unit: 'MPK Mini IV', port: 4 });
+  });
+});
+
+describe('portLabel', () => {
+  it('names profile ports and numbers the rest', () => {
+    expect(portLabel(2, mpk)).toBe('DAW');
+    expect(portLabel(3, undefined)).toBe('Port 3');
+  });
+});
+
+describe('aliasForUnit', () => {
+  const devices = { mpk: { match: 'MPK mini IV' }, apc: { match: 'APC40 mkII' }, apc2: { match: 'APC40' } };
+  it('matches the exact name first', () => {
+    expect(aliasForUnit(devices, 'MPK mini IV', ['MPK mini IV'])).toBe('mpk');
+    expect(aliasForUnit(devices, 'APC40 mkII', ['APC40 mkII', 'APC40'])).toBe('apc');
+  });
+  it('follows a renamed device when the saved name is not connected', () => {
+    expect(aliasForUnit({ apc: { match: 'APC40 mkII' } }, '2- APC40 mkII', ['2- APC40 mkII'])).toBe('apc');
+  });
+  it("doesn't let one controller claim another that is connected", () => {
+    expect(aliasForUnit({ apc2: { match: 'APC40' } }, 'APC40 mkII', ['APC40 mkII', 'APC40'])).toBeUndefined();
   });
 });

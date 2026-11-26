@@ -4,15 +4,38 @@
   "match": [
     "MPK mini IV"
   ],
-  "exclude": [
-    "MIDIIN",
-    "DAW Port",
-    "Plugin Port",
-    "Software Control Port",
-    "Din Port"
+  "ports": [
+    {
+      "port": 1,
+      "label": "Main",
+      "names": [
+        "MIDI Port"
+      ]
+    },
+    {
+      "port": 2,
+      "label": "DAW",
+      "names": [
+        "DAW Port"
+      ]
+    },
+    {
+      "port": 3,
+      "label": "Plugin",
+      "names": [
+        "Plugin Port"
+      ]
+    },
+    {
+      "port": 4,
+      "label": "Software control",
+      "names": [
+        "Software Control Port"
+      ]
+    }
   ],
   "source": "https://cdn.inmusicbrands.com/akai/mpk-mini-4/guides/MPK%20mini%20IV%20-%20User%20Guide%20-%20v1.2.pdf",
-  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the Software Control port and are not in this profile; MIDI learn still works for them. The pitch wheel sends pitch bend, which profiles cannot name. Keys, pads, knobs, mod wheel and the bank button were checked on hardware in preset USER1 (2026-11-26); the sustain pedal is unverified.",
+  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the other ports; they are not named here, but MIDI learn records the port and works for them. The pitch wheel sends pitch bend, which profiles cannot name. Keys, pads, knobs, mod wheel and the bank button were checked on hardware in preset USER1 (2026-11-26); the sustain pedal is unverified.",
   "feedback": false,
   "feedbackNote": "No host-controlled LEDs: the app sends this device no LED or ring messages (they could be forwarded out its MIDI DIN port as notes).",
   "defaults": {

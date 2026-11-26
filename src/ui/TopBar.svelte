@@ -58,17 +58,17 @@
         <button type="button" class="primary" onclick={() => midi.request()} disabled={midi.status === 'requesting'}>ENABLE MIDI</button>
         {#if midi.error}<span class="warn-text small">{midi.error}</span>{/if}
       {:else}
-        {#each show.devices as d (d.name + d.alias)}
+        {#each show.devices as d (d.unit + d.alias)}
           <button
             type="button"
             class="chip"
             aria-pressed={d.active && d.known}
             disabled={!d.connected && !d.known}
             onclick={() => show.setDeviceActive(d, !(d.active && d.known))}
-            title={d.connected ? d.name : `${d.name} is not connected`}
+            title={d.connected ? (d.ports.length > 1 ? `${d.unit}: ${d.ports.length} ports (${d.ports.join(', ')})` : d.unit) : `${d.unit} is not connected`}
           >
             <span class="light {d.connected ? (d.active && d.known ? 'on-dark' : 'on-midi') : 'on-warn'}" aria-hidden="true"></span>
-            {d.alias ? d.alias.toUpperCase() : d.name}
+            {d.alias ? d.alias.toUpperCase() : d.unit}
             {#if !d.connected}<span class="small">OFFLINE</span>{/if}
           </button>
         {:else}

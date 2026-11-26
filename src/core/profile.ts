@@ -25,27 +25,34 @@ export interface ProfileControl {
   ledRing?: { cc: number; typeCc: number };
 }
 
+export interface ProfilePort {
+  /** 1 = main port (where `controls` live). */
+  port: number;
+  label: string;
+  /** Endings of the OS port name. */
+  names: string[];
+}
+
 export interface ControllerProfile {
   profileVersion: number;
   name: string;
   /** Substrings of the OS device name that select this profile. */
   match: string[];
-  /** Substrings that rule a device out even when `match` hits (other ports of the same unit). */
-  exclude?: string[];
+  /** The controller's ports, for OS names that end in a port name ("MPK Mini IV DAW Port"). Controls are on port 1. */
+  ports?: ProfilePort[];
   controls: ProfileControl[];
   /** false: the device has no host-controlled LEDs, so the app sends it nothing (default true). */
   feedback?: boolean;
   [extra: string]: unknown;
 }
 
-/** Profile whose `match` entries appear in the device name and `exclude` entries don't (case-insensitive). */
+/** Profile whose `match` entries appear in the device name (case-insensitive). */
 export function findProfile(
   profiles: readonly ControllerProfile[],
   deviceName: string,
 ): ControllerProfile | undefined {
   const name = deviceName.toLowerCase();
-  const has = (s: string) => name.includes(s.toLowerCase());
-  return profiles.find((p) => p.match.some(has) && !(p.exclude ?? []).some(has));
+  return profiles.find((p) => p.match.some((m) => name.includes(m.toLowerCase())));
 }
 
 /** Whether the app may send LED and ring messages to a device (unprofiled devices: yes). */

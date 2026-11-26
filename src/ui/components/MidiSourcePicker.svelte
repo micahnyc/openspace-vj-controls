@@ -4,6 +4,7 @@
   import { show, type LearnCapture } from '../../app/show.svelte';
   import { midiAddress } from '../../app/describe';
   import { findControl } from '../../core/profile';
+  import { MAIN_PORT, portLabel } from '../../core/devices';
   import { guessEncoderMode } from '../../core/transforms';
   import type { ControlType, EncoderMode, MidiSource } from '../../core/types';
 
@@ -20,7 +21,7 @@
 
   const profile = $derived(value ? show.profileFor(value.device) : undefined);
   const control = $derived(
-    value && profile
+    value && profile && !value.port
       ? findControl(profile, { kind: value.message === 'cc' ? 'cc' : 'noteon', channel: value.channel, number: value.number })
       : undefined,
   );
@@ -37,6 +38,7 @@
     const src: MidiSource = {
       kind: 'midi',
       device: c.device,
+      ...(c.port !== MAIN_PORT ? { port: c.port } : {}),
       channel: c.channel,
       message: c.message,
       number: c.number,
@@ -50,7 +52,7 @@
       const raws = [c.raw];
       guessing = true;
       stopRaw = show.listenRaw((ev) => {
-        if (ev.kind === 'cc' && ev.channel === c.channel && ev.number === c.number && ev.raw !== null) raws.push(ev.raw);
+        if (ev.device === c.inputName && ev.kind === 'cc' && ev.channel === c.channel && ev.number === c.number && ev.raw !== null) raws.push(ev.raw);
       });
       setTimeout(() => {
         stopRaw?.();
@@ -103,7 +105,7 @@
     {#if value}
       <div class="current">
         <span>{control?.label ?? 'Unknown control'}</span>
-        <span class="readout muted">{value.device} · {midiAddress(value)} · {value.control}{value.message === 'cc' && value.mode !== 'absolute' ? ' · relative' : ''}</span>
+        <span class="readout muted">{value.device}{value.port ? ` · ${portLabel(value.port, profile)} port` : ''} · {midiAddress(value)} · {value.control}{value.message === 'cc' && value.mode !== 'absolute' ? ' · relative' : ''}</span>
       </div>
     {:else}
       <span class="muted">Press Learn, then move a fader, turn a knob or hit a pad.</span>

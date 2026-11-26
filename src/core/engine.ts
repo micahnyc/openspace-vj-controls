@@ -3,6 +3,7 @@
  * outgoing messages through the send scheduler. No DOM, no sockets: everything
  * it needs comes in through the constructor so it is testable under Node.
  */
+import { MAIN_PORT } from './devices';
 import type { MidiEvent } from './midi/parse';
 import type { OutMsg } from './scheduler';
 import { TempoClock } from './tempo';
@@ -30,6 +31,7 @@ import {
   type EqBand,
   type EqBinding,
   type MidiBinding,
+  type MidiSource,
   type PropertySetAction,
 } from './types';
 
@@ -82,8 +84,13 @@ export interface Runtime {
 const ECHO_GUARD_MS = 250;
 const PICKUP_TOLERANCE = 0.03;
 
-function midiAddr(device: string, message: 'cc' | 'note', channel: number, number: number): string {
-  return `${device}|${message}|${channel}|${number}`;
+function midiAddr(device: string, port: number, message: 'cc' | 'note', channel: number, number: number): string {
+  return `${device}|${port}|${message}|${channel}|${number}`;
+}
+
+/** LEDs and knob rings live on the main port; controls on extra ports get no feedback. */
+function onMainPort(s: MidiSource): boolean {
+  return (s.port ?? MAIN_PORT) === MAIN_PORT;
 }
 
 export class Engine {
@@ -121,7 +128,7 @@ export class Engine {
       ids.add(b.id);
       if (b.source.kind === 'midi') {
         const s = b.source;
-        const key = midiAddr(s.device, s.message, s.channel, s.number);
+        const key = midiAddr(s.device, s.port ?? MAIN_PORT, s.message, s.channel, s.number);
         const list = this.#byAddr.get(key) ?? [];
         list.push(b as MidiBinding);
         this.#byAddr.set(key, list);
@@ -197,7 +204,7 @@ export class Engine {
     const out: { channel: number; number: number; value: number }[] = [];
     for (const b of this.#bindings) {
       const s = b.source;
-      if (s.kind !== 'midi' || s.device !== device || s.message !== 'cc' || s.mode !== 'absolute') continue;
+      if (s.kind !== 'midi' || s.device !== device || !onMainPort(s) || s.message !== 'cc' || s.mode !== 'absolute') continue;
       const a = b.action;
       let x: number | undefined;
       if (a.type === 'property.set') {
@@ -233,7 +240,7 @@ export class Engine {
   ledStates(device: string): { channel: number; number: number }[] {
     const lit: { channel: number; number: number }[] = [];
     for (const b of this.#bindings) {
-      if (b.source.kind !== 'midi' || b.source.device !== device || b.source.message !== 'note') continue;
+      if (b.source.kind !== 'midi' || b.source.device !== device || !onMainPort(b.source) || b.source.message !== 'note') continue;
       const a = b.action;
       let on = false;
       if (a.type === 'property.bool') {
@@ -273,11 +280,12 @@ export class Engine {
     this.gated = false;
   }
 
-  handleMidi(device: string, ev: MidiEvent): void {
+  /** `port`: which of the device's ports the event came in on (1 = main). */
+  handleMidi(device: string, ev: MidiEvent, port = MAIN_PORT): void {
     if (this.gated || ev.channel === null || ev.number === null || ev.raw === null) return;
     const message = ev.kind === 'cc' ? 'cc' : ev.kind === 'noteon' || ev.kind === 'noteoff' ? 'note' : null;
     if (!message) return;
-    const list = this.#byAddr.get(midiAddr(device, message, ev.channel, ev.number));
+    const list = this.#byAddr.get(midiAddr(device, port, message, ev.channel, ev.number));
     if (!list) return;
     for (const b of list) {
       if (b.muted || !this.#env.available(b)) continue;
@@ -293,6 +301,10 @@ export class Engine {
   }
 
   // ---------------- MIDI ----------------
+
+  #led(s: MidiSource, state: 'on' | 'off' | 'flash'): void {
+    if (onMainPort(s)) this.#out.led?.(s.device, s.channel, s.number, state);
+  }
 
   #midiBinding(b: MidiBinding, ev: MidiEvent): void {
     const s = b.source;
@@ -353,7 +365,7 @@ export class Engine {
         r.last = next;
         this.#drivenAt.set(a.target.uri, t);
         this.#out.event({ kind: 'set', uri: a.target.uri, value: next }, t);
-        this.#out.led?.(s.device, s.channel, s.number, next ? 'on' : 'off');
+        this.#led(s, next ? 'on' : 'off');
         return;
       }
       case 'bpm.affect': {
@@ -369,7 +381,7 @@ export class Engine {
             tr.muteToggle = !tr.muteToggle;
           } else return;
           const muted = this.isBeatMuted(target);
-          this.#out.led?.(s.device, s.channel, s.number, muted ? 'on' : 'off');
+          this.#led(s, muted ? 'on' : 'off');
           return;
         }
         if (!isCc) return;
@@ -392,13 +404,13 @@ export class Engine {
       case 'action.trigger': {
         if (!rising) return;
         this.#out.event({ kind: 'action', id: a.action }, t);
-        this.#out.led?.(s.device, s.channel, s.number, 'flash');
+        this.#led(s, 'flash');
         return;
       }
       case 'lua.script': {
         if (!rising) return;
         this.#out.event({ kind: 'lua', script: a.script }, t);
-        this.#out.led?.(s.device, s.channel, s.number, 'flash');
+        this.#led(s, 'flash');
         return;
       }
       case 'lua.value': {
@@ -422,13 +434,13 @@ export class Engine {
         if (!rising || a.values.length === 0) return;
         const i = this.#nextCycleIndex(r, a.values, a.target.uri);
         this.#sendCycle(r, a.target.uri, a.values[i]!, t);
-        this.#out.led?.(s.device, s.channel, s.number, 'flash');
+        this.#led(s, 'flash');
         return;
       }
       case 'app': {
         if (!rising) return;
         this.#out.app?.(a.command, t);
-        this.#out.led?.(s.device, s.channel, s.number, 'flash');
+        this.#led(s, 'flash');
         return;
       }
     }

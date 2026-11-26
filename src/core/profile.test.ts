@@ -23,14 +23,8 @@ describe('MPK mini IV profile', () => {
     const addrs = mpkProfile.controls.map((c) => `${c.kind}:${c.channel}:${c.number}`);
     expect(new Set(addrs).size).toBe(addrs.length);
   });
-  it('matches the performance port only, and not the APC40', () => {
-    for (const name of ['MPK mini IV', 'MPK Mini IV MIDI Port']) {
-      expect(findProfile(builtInProfiles, name)?.name).toBe('Akai MPK mini IV');
-    }
-    // The other ports reuse addresses (the screen encoder is CC 24 on the DAW port).
-    for (const name of ['MIDIIN2 (MPK mini IV)', 'MIDIIN3 (MPK mini IV)', 'MPK Mini IV DAW Port', 'MPK Mini IV Software Control Port']) {
-      expect(findProfile(builtInProfiles, name)).toBeUndefined();
-    }
+  it('matches the device name, and not the APC40', () => {
+    expect(findProfile(builtInProfiles, 'MPK mini IV')?.name).toBe('Akai MPK mini IV');
     expect(findProfile(builtInProfiles, 'APC40 mkII')?.name).toBe('Akai APC40 mkII');
   });
   it('labels pads and keys', () => {

@@ -65,6 +65,25 @@ describe('direct property control', () => {
     expect(values).toHaveLength(0);
   });
 
+  it("keeps a device's ports apart: the same CC on another port is another control", () => {
+    const encoder: MidiBinding = { ...fader, id: 'e', source: cc(48, { port: 2 }) };
+    const { values, engine } = setup([fader, encoder]);
+    engine.handleMidi('apc', parseMidi([0xb0, 48, 127], 'x', 0)!);
+    expect(values.map((v) => (v.msg as { value: number }).value)).toEqual([1]);
+    values.length = 0;
+    engine.handleMidi('apc', parseMidi([0xb0, 48, 0], 'x', 0)!, 2);
+    expect(values.map((v) => (v.msg as { value: number }).value)).toEqual([0.2]);
+  });
+
+  it('sends no LED feedback for controls on extra ports', () => {
+    const { engine, leds } = setup([
+      { id: 'b', name: '', muted: false, source: { ...note(5), port: 4 }, action: { type: 'property.bool', target: enabled, behavior: 'toggle' } },
+    ]);
+    engine.handleMidi('apc', parseMidi([0x90, 5, 127], 'x', 0)!, 4);
+    expect(leds).toEqual([]);
+    expect(engine.ledStates('apc')).toEqual([]);
+  });
+
   it('skips muted bindings and bindings with a missing target', () => {
     const a = setup([{ ...fader, muted: true }]);
     a.midi([0xb0, 48, 127]);

@@ -33,7 +33,7 @@ v1 is a single screen with five parts: a MIDI device selector, Save/Load buttons
 
 **Save / Load:** Save writes every mapping (MIDI and BPM, with their options and the device alias) to a `.json` file in the mapping-model format below. Load opens a `.json` file, checks its schema version, migrates older files, and replaces the current mappings after a confirm. In Chrome, Save can overwrite the file you loaded instead of downloading a new copy each time. If the file was made for a different controller, Load asks which connected device to use. The current mappings also autosave in the browser, so a page reload doesn't lose them.
 
-**Multiple devices:** several MIDI devices can be connected at once. Every MIDI mapping belongs to the device it was learned on, so the same CC on two controllers never collides. The mappings list has one tab per connected device plus a **BPM & EQ** tab for mappings with no device. A saved file keeps each device's mappings under its alias.
+**Multiple devices:** several MIDI devices can be connected at once. Every MIDI mapping belongs to the device it was learned on, so the same CC on two controllers never collides. The mappings list has one tab per connected device plus a **BPM & EQ** tab for mappings with no device. A saved file keeps each device's mappings under its alias. A device is a physical controller, not an OS port: a controller with several ports (the MPK mini IV has four; Windows names the extra ones "MIDIIN2 (MPK mini IV)") appears once. A mapping learned on an extra port records its port number, because ports reuse addresses (CC 24 is a knob on the MPK's main port and the screen encoder on its DAW port). LEDs and knob rings go to the main port only. The MIDI monitor still lists raw ports.
 
 **EQ mapping dialog:** pick a source (level, low, mid or high), a property, and a min/max. Optional gain and attack/release smoothing keep it from flickering. Bool properties switch on above a threshold you set.
 
@@ -220,7 +220,7 @@ A binding connects one **source** to one **action** through a **transform**. Loc
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "Hayden dome set",
   "devices": { "lcxl": { "match": "Launch Control XL" } },
   "banks": [
@@ -249,6 +249,7 @@ A binding connects one **source** to one **action** through a **transform**. Loc
 **Design rules**
 
 - **Device aliases** (`lcxl`) decouple bindings from the OS device name, which differs on Mac, Windows, and with two identical units.
+- **Ports:** a MIDI source may carry `"port": 2` (or higher) for a controller's extra port; no port means the main port. Schema v2 added it; the v1 migration folds a saved extra-port device into its controller.
 - **Banks** let one 24-knob controller hold many layouts; a global bank stays active underneath for panic, master fade and time.
 - **Transforms** are pure functions (value in, value out) so they can be unit-tested and previewed as a curve in the editor. Curves: linear, exp, log, s-curve, stepped.
 - **Takeover** for non-motorized faders: `jump`, `pickup` (ignore until the fader crosses the current value), or `scale`.

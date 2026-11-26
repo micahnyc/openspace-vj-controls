@@ -8,7 +8,7 @@
  * outside the UI framework").
  */
 import { untrack } from 'svelte';
-import { aliasForPort } from '../core/devices';
+import { MAIN_PORT, aliasForUnit, splitPort, type PortRef } from '../core/devices';
 import { Engine, type Runtime } from '../core/engine';
 import { findControl, findProfile, wantsFeedback, type ControllerProfile, type ProfileControl } from '../core/profile';
 import { SendScheduler, type SchedulerMetrics } from '../core/scheduler';
@@ -40,6 +40,8 @@ import { saveSettings, settings } from '../settings.svelte';
 export interface LearnCapture {
   device: string;
   inputName: string;
+  /** Which of the device's ports it came in on (1 = main). */
+  port: number;
   channel: number;
   message: 'cc' | 'note';
   number: number;
@@ -51,7 +53,12 @@ export interface LearnCapture {
 
 export interface DeviceRow {
   alias: string;
+  /** OS name of the main port: where LED and init messages go. */
   name: string;
+  /** The controller, shared by all its ports ("MPK mini IV"); what the file matches. */
+  unit: string;
+  /** OS names of all its connected ports. */
+  ports: string[];
   profile: ControllerProfile | undefined;
   connected: boolean;
   active: boolean;
@@ -361,19 +368,30 @@ class Show {
 
   // ---------------- MIDI ----------------
 
+  /** One row per controller: its ports are grouped (spec: "Multiple devices"). */
   get devices(): DeviceRow[] {
     const rows: DeviceRow[] = [];
     const used = new Set<string>();
     const inactive = new Set(settings.inactiveDevices);
+    const units = new Map<string, { ports: { name: string; port: number; connected: boolean }[] }>();
     for (const input of midi.inputs) {
-      const alias = this.aliasFor(input.name);
-      const profile = findProfile(builtInProfiles, input.name);
+      const { unit, port } = this.portOf(input.name);
+      const u = units.get(unit) ?? { ports: [] };
+      u.ports.push({ name: input.name, port, connected: input.state === 'connected' });
+      units.set(unit, u);
+    }
+    for (const [unit, u] of units) {
+      const alias = this.aliasFor(unit, true);
       if (alias) used.add(alias);
+      const live = u.ports.filter((p) => p.connected);
+      const main = [...(live.length ? live : u.ports)].sort((a, b) => a.port - b.port)[0]!;
       rows.push({
         alias: alias ?? '',
-        name: input.name,
-        profile,
-        connected: input.state === 'connected',
+        name: main.name,
+        unit,
+        ports: live.map((p) => p.name),
+        profile: findProfile(builtInProfiles, unit),
+        connected: live.length > 0,
         active: !!alias && !inactive.has(alias),
         known: !!alias,
       });
@@ -383,6 +401,8 @@ class Show {
       rows.push({
         alias,
         name: d.match,
+        unit: d.match,
+        ports: [],
         profile: findProfile(builtInProfiles, d.match),
         connected: false,
         active: !inactive.has(alias),
@@ -392,29 +412,40 @@ class Show {
     return rows;
   }
 
-  /** Alias of the file device that matches an OS device name (see aliasForPort). */
-  aliasFor(inputName: string): string | undefined {
-    const connected = midi.inputs.filter((i) => i.state === 'connected').map((i) => i.name);
-    return aliasForPort(this.file.devices, inputName, connected);
+  /** Which controller and port an OS port name is. */
+  portOf(inputName: string): PortRef {
+    return splitPort(inputName, builtInProfiles);
   }
 
-  /** OS input name currently matching an alias. */
+  /** Controllers with at least one connected port. */
+  get connectedUnits(): string[] {
+    return [...new Set(midi.inputs.filter((i) => i.state === 'connected').map((i) => this.portOf(i.name).unit))];
+  }
+
+  /** Alias of the file device for an OS port name (or, with `isUnit`, a controller name). */
+  aliasFor(name: string, isUnit = false): string | undefined {
+    return aliasForUnit(this.file.devices, isUnit ? name : this.portOf(name).unit, this.connectedUnits);
+  }
+
+  /** OS name of the main port of the controller an alias points at (for LED output). */
   inputNameFor(alias: string): string | undefined {
-    const d = this.file.devices[alias];
-    if (!d) return undefined;
-    const ins = midi.inputs.filter((i) => i.state === 'connected');
-    return (ins.find((i) => i.name === d.match) ?? ins.find((i) => i.name.toLowerCase().includes(d.match.toLowerCase())))?.name;
+    if (!(alias in this.file.devices)) return undefined;
+    const ports = midi.inputs
+      .filter((i) => i.state === 'connected' && this.aliasFor(i.name) === alias)
+      .map((i) => ({ name: i.name, port: this.portOf(i.name).port }))
+      .sort((a, b) => a.port - b.port);
+    return ports[0]?.name;
   }
 
   /** Select a device in the device selector. Adds it to the file the first time. */
   setDeviceActive(row: DeviceRow, active: boolean): string {
     let alias = row.alias;
     if (!alias) {
-      const profile = findProfile(builtInProfiles, row.name);
-      const base = slug(profile ? profile.name.replace(/^akai\s+/i, '') : row.name);
+      const profile = findProfile(builtInProfiles, row.unit);
+      const base = slug(profile ? profile.name.replace(/^akai\s+/i, '') : row.unit);
       alias = base;
       for (let i = 2; alias in this.file.devices; i++) alias = `${base}-${i}`;
-      const entry: DeviceEntry = { match: row.name, ...(profile ? { profile: profile.name } : {}) };
+      const entry: DeviceEntry = { match: row.unit, ...(profile ? { profile: profile.name } : {}) };
       this.file.devices[alias] = entry;
       this.dirty = true;
     }
@@ -423,16 +454,16 @@ class Show {
     else set.add(alias);
     settings.inactiveDevices = [...set];
     saveSettings();
-    if (active && row.connected) this.#initDevice({ name: row.name, alias, profile: row.profile ?? findProfile(builtInProfiles, row.name) });
+    if (active && row.connected) this.#initDevice({ name: row.name, alias, profile: row.profile ?? findProfile(builtInProfiles, row.unit) });
     return alias;
   }
 
-  /** Point an alias at a different OS device (load: "which connected device to use"). */
-  rebindDevice(alias: string, inputName: string): void {
+  /** Point an alias at a different controller (load: "which connected device to use"). */
+  rebindDevice(alias: string, unit: string): void {
     const d = this.file.devices[alias];
     if (!d) return;
-    d.match = inputName;
-    const profile = findProfile(builtInProfiles, inputName);
+    d.match = unit;
+    const profile = findProfile(builtInProfiles, unit);
     if (profile) d.profile = profile.name;
     this.dirty = true;
   }
@@ -444,17 +475,23 @@ class Show {
   }
 
   #onMidi(ev: MidiEvent): void {
-    const alias = this.aliasFor(ev.device);
+    const { unit, port } = this.portOf(ev.device);
+    const alias = this.aliasFor(unit, true);
     if (this.#learn && (ev.kind === 'cc' || ev.kind === 'noteon') && ev.channel !== null && ev.number !== null) {
       // Learn listens to every connected device, so a new controller can be learned directly.
       const learn = this.#learn;
       this.#learn = null;
       this.learning = false;
-      const deviceAlias = alias ?? this.setDeviceActive({ alias: '', name: ev.device, profile: undefined, connected: true, active: true, known: false }, true);
-      const profile = this.profileFor(deviceAlias);
+      const row = this.devices.find((d) => d.unit === unit && !d.known);
+      const deviceAlias =
+        alias ??
+        this.setDeviceActive(row ?? { alias: '', name: ev.device, unit, ports: [ev.device], profile: undefined, connected: true, active: true, known: false }, true);
+      // Profile controls describe the main port; the same address on another port is something else.
+      const profile = port === MAIN_PORT ? this.profileFor(deviceAlias) : undefined;
       learn({
         device: deviceAlias,
         inputName: ev.device,
+        port,
         channel: ev.channel,
         message: ev.kind === 'cc' ? 'cc' : 'note',
         number: ev.number,
@@ -465,8 +502,8 @@ class Show {
       return;
     }
     if (!alias || settings.inactiveDevices.includes(alias)) return;
-    this.engine.handleMidi(alias, ev);
-    if (ev.kind === 'cc') this.#echoRing(alias, ev);
+    this.engine.handleMidi(alias, ev, port);
+    if (ev.kind === 'cc' && port === MAIN_PORT) this.#echoRing(alias, ev);
   }
 
   /** Capture the next control moved. Returns a cancel function. */

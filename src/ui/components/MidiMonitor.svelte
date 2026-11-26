@@ -8,6 +8,7 @@
   import { toHex, type MidiEvent } from '../../core/midi/parse';
   import { findControl, findProfile, type ProfileControl } from '../../core/profile';
   import { builtInProfiles } from '../../profiles';
+  import { MAIN_PORT, portLabel, splitPort } from '../../core/devices';
 
   const MAX_ROWS = 300;
 
@@ -39,11 +40,13 @@
     rateCount++;
     total++;
     if (hideClock && (ev.kind === 'clock' || ev.kind === 'activesensing')) return;
-    const profile = findProfile(builtInProfiles, ev.device);
+    const { unit, port } = splitPort(ev.device, builtInProfiles);
+    const profile = findProfile(builtInProfiles, unit);
     if (profileOnly && !profile) return;
-    const control = profile ? findControl(profile, ev) : undefined;
+    // Profile controls are on the main port; other ports reuse the same addresses for other things.
+    const control = profile && port === MAIN_PORT ? findControl(profile, ev) : undefined;
     // Profiles only name CCs and notes; aftertouch, pitch bend and sysex are not "missing" from them.
-    const unknown = !!profile && !control && (ev.kind === 'cc' || ev.kind === 'noteon' || ev.kind === 'noteoff');
+    const unknown = !!profile && port === MAIN_PORT && !control && (ev.kind === 'cc' || ev.kind === 'noteon' || ev.kind === 'noteoff');
     if (unknown) unknownForProfile++;
     if (paused) return;
     pending.push({ seq: ++seq, ev, control, profileName: profile?.name, unknown });
@@ -117,11 +120,13 @@
   {:else}
     <div class="inputs">
       {#each midi.inputs as input (input.id)}
-        {@const profile = findProfile(builtInProfiles, input.name)}
+        {@const ref = splitPort(input.name, builtInProfiles)}
+        {@const profile = findProfile(builtInProfiles, ref.unit)}
         <span class="input">
           <span class="light {input.state === 'connected' ? 'on-midi' : 'on-warn'}" aria-hidden="true"></span>
           <span class="readout">{input.name}</span>
           {#if profile}<span class="label profile">{profile.name}</span>{/if}
+          {#if ref.port !== MAIN_PORT}<span class="label muted">{portLabel(ref.port, profile).toUpperCase()} PORT</span>{/if}
           {#if input.state !== 'connected'}<span class="label warn-text">UNPLUGGED</span>{/if}
         </span>
       {:else}

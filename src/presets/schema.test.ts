@@ -12,7 +12,7 @@ const midiBinding = (id: string, action: object) => ({
 describe('migrate', () => {
   it('passes a current file through, filling missing sections', () => {
     const out = migrate({ schemaVersion: 1, name: 'Hayden dome set' });
-    expect(out).toMatchObject({ schemaVersion: 1, name: 'Hayden dome set', devices: {}, cues: [] });
+    expect(out).toMatchObject({ schemaVersion: 2, name: 'Hayden dome set', devices: {}, cues: [] });
     expect(out.banks).toHaveLength(1);
     expect(out.palette.name).toBe('Acid');
   });
@@ -89,5 +89,40 @@ describe('palette panel gray', () => {
   it('keeps a saved panel gray and ignores an invalid one', () => {
     expect(migrate({ schemaVersion: 1, palette: { name: 'Mine', colors: ['#111111', '#222222', '#333333', '#444444'], panel: '#181820' } }).palette.panel).toBe('#181820');
     expect(migrate({ schemaVersion: 1, palette: { name: 'Mine', colors: ['#111111', '#222222', '#333333', '#444444'], panel: 'grey' } }).palette.panel).toBeUndefined();
+  });
+});
+
+describe('v1 -> v2: one device per controller', () => {
+  const extra = (device: string, number: number) => ({
+    ...midiBinding(`b${number}`, { type: 'action.trigger', action: 'x' }),
+    source: { kind: 'midi', device, channel: 1, message: 'note', number, mode: 'absolute', control: 'pad' },
+  });
+
+  it("moves a saved extra port's mappings onto its controller, with the port number", () => {
+    const file = migrate({
+      schemaVersion: 1,
+      devices: { mpk: { match: 'MPK mini IV' }, daw: { match: 'MIDIIN4 (MPK mini IV)' } },
+      banks: [{ id: 'global', bindings: [extra('mpk', 1), extra('daw', 2)] }],
+    });
+    expect(Object.keys(file.devices)).toEqual(['mpk']);
+    const sources = file.banks[0]!.bindings.map((b) => b.source);
+    expect(sources[0]).not.toHaveProperty('port');
+    expect(sources[1]).toMatchObject({ device: 'mpk', port: 4 });
+  });
+
+  it('renames an extra-port device to its controller when the controller is not saved', () => {
+    const file = migrate({
+      schemaVersion: 1,
+      devices: { daw: { match: 'MIDIIN2 (MPK mini IV)' } },
+      banks: [{ id: 'global', bindings: [extra('daw', 2)] }],
+    });
+    expect(file.devices).toEqual({ daw: { match: 'MPK mini IV' } });
+    expect(file.banks[0]!.bindings[0]!.source).toMatchObject({ device: 'daw', port: 2 });
+  });
+
+  it('drops an invalid port, keeping the mapping on the main port', () => {
+    const b = { ...extra('mpk', 1), source: { ...extra('mpk', 1).source, port: 1 } };
+    const file = migrate({ schemaVersion: 2, devices: { mpk: { match: 'MPK mini IV' } }, banks: [{ id: 'g', bindings: [b] }] });
+    expect(file.banks[0]!.bindings[0]!.source).not.toHaveProperty('port');
   });
 });

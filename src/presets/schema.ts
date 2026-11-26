@@ -1,14 +1,15 @@
 /**
- * Mapping file schema v1 and the migration entry point (spec: "Mapping model").
+ * Mapping file schema v2 and the migration entry point (spec: "Mapping model").
+ * v2: a MIDI source can name one of its device's extra ports (`port`).
  * Every loader (file, autosave) goes through migrate().
  */
 import { scriptsOf, type Binding, type DeviceEntry, type Palette } from '../core/types';
 import { DEFAULT_PALETTE } from './palettes';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
-export interface MappingFileV1 {
-  schemaVersion: 1;
+export interface MappingFileV2 {
+  schemaVersion: 2;
   name: string;
   /** Alias -> how to find the device. Bindings refer to aliases, not OS names. */
   devices: Record<string, DeviceEntry>;
@@ -18,11 +19,11 @@ export interface MappingFileV1 {
   palette: Palette;
 }
 
-export type MappingFile = MappingFileV1;
+export type MappingFile = MappingFileV2;
 
 export function emptyMappingFile(name = 'Untitled show'): MappingFile {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     name,
     devices: {},
     banks: [{ id: 'global', bindings: [] }],
@@ -34,7 +35,50 @@ export function emptyMappingFile(name = 'Untitled show'): MappingFile {
 export class SchemaError extends Error {}
 
 /** Step functions: migrations[n] upgrades a version-n file to version n+1. */
-const migrations: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {};
+const migrations: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {
+  1: foldExtraPortDevices,
+};
+
+/** Windows' name for a controller's extra port: "MIDIIN2 (MPK mini IV)". */
+const WINDOWS_EXTRA_PORT = /^MIDIIN(\d+) \((.+)\)$/i;
+
+/**
+ * v1 -> v2. v1 treated each MIDI port as its own device, so a controller's
+ * extra port could be saved as a device of its own ("MIDIIN2 (MPK mini IV)").
+ * v2 has one device per controller: move those mappings onto the controller's
+ * device (creating it if needed) with the port number on each source.
+ */
+function foldExtraPortDevices(file: Record<string, unknown>): Record<string, unknown> {
+  if (!isObject(file.devices)) return file;
+  const devices: Record<string, unknown> = { ...file.devices };
+  const moved = new Map<string, { alias: string; port: number }>();
+  for (const [alias, d] of Object.entries(devices)) {
+    if (!isObject(d) || typeof d.match !== 'string') continue;
+    const m = WINDOWS_EXTRA_PORT.exec(d.match);
+    if (!m?.[1] || !m[2]) continue;
+    const unit = m[2];
+    let target = Object.entries(devices).find(([a, e]) => a !== alias && isObject(e) && e.match === unit)?.[0];
+    if (target) delete devices[alias];
+    else {
+      devices[alias] = { ...d, match: unit };
+      target = alias;
+    }
+    moved.set(alias, { alias: target, port: Number(m[1]) });
+  }
+  if (moved.size === 0) return file;
+  const banks = Array.isArray(file.banks)
+    ? file.banks.map((bank) => {
+        if (!isObject(bank) || !Array.isArray(bank.bindings)) return bank;
+        const bindings = bank.bindings.map((b) => {
+          if (!isObject(b) || !isObject(b.source) || b.source.kind !== 'midi' || typeof b.source.device !== 'string') return b;
+          const to = moved.get(b.source.device);
+          return to ? { ...b, source: { ...b.source, device: to.alias, port: to.port } } : b;
+        });
+        return { ...bank, bindings };
+      })
+    : file.banks;
+  return { ...file, devices, banks };
+}
 
 export interface MigrateResult {
   file: MappingFile;
@@ -109,7 +153,7 @@ export function migrateWithWarnings(input: unknown): MigrateResult {
 
   return {
     file: {
-      schemaVersion: 1,
+      schemaVersion: 2,
       name: typeof file.name === 'string' ? file.name : base.name,
       devices,
       banks,
@@ -141,6 +185,11 @@ function bindingProblem(b: unknown, devices: Record<string, DeviceEntry>): strin
   if (!allowed.includes(b.action.type)) return `Mapping ${name} has an unknown action "${b.action.type}" and was skipped.`;
   if (b.source.kind === 'midi' && (typeof b.source.device !== 'string' || !(b.source.device in devices))) {
     return `Mapping ${name} refers to a device that isn't in the file and was skipped.`;
+  }
+  if (b.source.kind === 'midi' && 'port' in b.source) {
+    const port = b.source.port;
+    // Port 1 is the main port, stored as no port at all.
+    if (typeof port !== 'number' || !Number.isInteger(port) || port < 2 || port > 16) delete b.source.port;
   }
   if (typeof b.muted !== 'boolean') b.muted = false;
   if (typeof b.name !== 'string') b.name = '';
