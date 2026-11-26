@@ -803,3 +803,9 @@ class Show {
 }
 
 export const show = new Show();
+
+// Show owns long-lived listeners (MIDI input, the send ticker, the OpenSpace
+// socket). A hot update would start a second Show beside the old one, and both
+// would act on every MIDI message (a toggle flips twice and cancels out).
+// Reload the page instead.
+if (import.meta.hot) import.meta.hot.dispose(() => location.reload());
