@@ -380,7 +380,7 @@ class Show {
 
   // ---------------- MIDI ----------------
 
-  /** One row per controller: its ports are grouped (spec: "Multiple devices"). */
+  /** One row per controller (its ports grouped): every plugged-in one, plus unplugged ones that have mappings. */
   get devices(): DeviceRow[] {
     const rows: DeviceRow[] = [];
     const used = new Set<string>();
@@ -408,8 +408,11 @@ class Show {
         known: !!alias,
       });
     }
+    // Unplugged devices only matter if they have mappings; the file can also hold
+    // devices that were selected once and never mapped.
+    const mapped = new Set(this.bindings.flatMap((b) => (b.source.kind === 'midi' ? [b.source.device] : [])));
     for (const [alias, d] of Object.entries(this.file.devices)) {
-      if (used.has(alias)) continue;
+      if (used.has(alias) || !mapped.has(alias)) continue;
       rows.push({
         alias,
         name: d.match,

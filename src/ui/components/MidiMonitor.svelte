@@ -130,7 +130,7 @@
           {#if input.state !== 'connected'}<span class="label warn-text">UNPLUGGED</span>{/if}
         </span>
       {:else}
-        <span class="muted">No MIDI inputs found. Plug in the APC40; it appears here without a reload.</span>
+        <span class="muted">No MIDI inputs found. Plug in a controller; it appears here without a reload.</span>
       {/each}
     </div>
 

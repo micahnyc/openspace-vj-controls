@@ -25,7 +25,10 @@
       ? findControl(profile, { kind: value.message === 'note' ? 'noteon' : value.message, channel: value.channel, number: value.number })
       : undefined,
   );
-  const deviceOptions = $derived(Object.entries(show.file.devices));
+  // Plugged in or mapped (show.devices), plus this mapping's own device.
+  const deviceOptions = $derived(
+    Object.entries(show.file.devices).filter(([alias]) => alias === value?.device || show.devices.some((d) => d.alias === alias)),
+  );
 
   function learn() {
     cancel();

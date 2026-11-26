@@ -25,7 +25,11 @@
   // Controllers, not ports: a multi-port device is listed once.
   const connected = $derived(show.connectedUnits);
   const matches = (unit: string, match: string) => unit === match || unit.toLowerCase().includes(match.toLowerCase());
-  const unmatched = $derived(Object.entries(pending.file.devices).filter(([, d]) => !connected.some((n) => matches(n, d.match))));
+  // Only devices the file has mappings for: one that was selected once and never mapped isn't worth a question.
+  const mappedAliases = $derived(new Set(allBindings(pending.file).flatMap((b) => (b.source.kind === 'midi' ? [b.source.device] : []))));
+  const unmatched = $derived(
+    Object.entries(pending.file.devices).filter(([alias, d]) => mappedAliases.has(alias) && !connected.some((n) => matches(n, d.match))),
+  );
   /**
    * Connected controllers no device in the file already uses. Offering one that
    * is taken would give two devices the same controller, and its input would go

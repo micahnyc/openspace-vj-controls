@@ -75,7 +75,7 @@
           <span class="muted">No MIDI devices. Plug one in; it appears here.</span>
         {/each}
         {#if show.devices.some((d) => d.active && d.known && d.connected)}
-          <button type="button" onclick={() => show.reinitDevices()} title="Switch to Mode 2, clear every LED, then relight the ones your mappings say are on">RE-INIT</button>
+          <button type="button" onclick={() => show.reinitDevices()} title="Reset the controllers' LEDs, then relight the ones your mappings say are on">RE-INIT</button>
         {/if}
       {/if}
     </div>

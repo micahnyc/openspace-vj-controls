@@ -15,7 +15,8 @@
 
   const deviceTabs = $derived.by(() => {
     const aliases = new Set<string>();
-    for (const d of show.devices) if (d.alias && (d.active || show.bindings.some((b) => b.source.kind === 'midi' && b.source.device === d.alias))) aliases.add(d.alias);
+    // Plugged in and selected, or has mappings: never a device that is neither.
+    for (const d of show.devices) if (d.alias && d.connected && d.active) aliases.add(d.alias);
     for (const b of show.bindings) if (b.source.kind === 'midi') aliases.add(b.source.device);
     return [...aliases].map((alias) => ({
       alias,
