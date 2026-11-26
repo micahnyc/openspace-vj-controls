@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findControl, findProfile, type ControllerProfile } from './profile';
+import { findControl, findProfile, wantsFeedback, type ControllerProfile } from './profile';
 import apc40 from '../../profiles/akai-apc40-mk2.json';
+import mpk from '../../profiles/akai-mpk-mini-iv.json';
+import { builtInProfiles } from '../profiles';
 
 const profile = apc40 as ControllerProfile;
+const mpkProfile = mpk as ControllerProfile;
 
 describe('APC40 mkII profile', () => {
   it('has 122 controls with unique ids and unique MIDI addresses', () => {
@@ -10,6 +13,30 @@ describe('APC40 mkII profile', () => {
     expect(new Set(profile.controls.map((c) => c.id)).size).toBe(122);
     const addrs = profile.controls.map((c) => `${c.kind}:${c.channel}:${c.number}`);
     expect(new Set(addrs).size).toBe(addrs.length);
+  });
+});
+
+describe('MPK mini IV profile', () => {
+  it('has 51 controls with unique ids and unique MIDI addresses', () => {
+    expect(mpkProfile.controls).toHaveLength(51);
+    expect(new Set(mpkProfile.controls.map((c) => c.id)).size).toBe(51);
+    const addrs = mpkProfile.controls.map((c) => `${c.kind}:${c.channel}:${c.number}`);
+    expect(new Set(addrs).size).toBe(addrs.length);
+  });
+  it('matches every Windows port name of the device, and not the APC40', () => {
+    for (const name of ['MPK mini IV', 'MIDIIN2 (MPK mini IV)', 'MPK Mini IV MIDI Port']) {
+      expect(findProfile(builtInProfiles, name)?.name).toBe('Akai MPK mini IV');
+    }
+    expect(findProfile(builtInProfiles, 'APC40 mkII')?.name).toBe('Akai APC40 mkII');
+  });
+  it('labels pads and keys', () => {
+    expect(findControl(mpkProfile, { kind: 'noteon', channel: 10, number: 36 })?.label).toBe('Pad A1');
+    expect(findControl(mpkProfile, { kind: 'noteon', channel: 1, number: 60 })?.label).toBe('Key C4');
+  });
+  it('turns LED feedback off; other devices keep it', () => {
+    expect(wantsFeedback(mpkProfile)).toBe(false);
+    expect(wantsFeedback(profile)).toBe(true);
+    expect(wantsFeedback(undefined)).toBe(true);
   });
 });
 

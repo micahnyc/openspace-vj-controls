@@ -6,7 +6,7 @@ A browser app that turns MIDI controllers and live audio into a visual instrumen
 - **BPM mappings:** glide a property between min and max with OpenSpace easing, step through a list of values, or fire actions and scripts every ½–16 beats.
 - **EQ mappings:** audio level or low/mid/high bands drive properties.
 - **Show safety:** auto-reconnect with fader pickup, send scheduler (message queue or direct + throttle), panic, autosave, save/load JSON show files.
-- **Controllers:** built-in profile for the Akai APC40 mkII (Mode 2, LED and knob-ring feedback); other controllers work raw.
+- **Controllers:** built-in profiles for the Akai APC40 mkII (Mode 2, LED and knob-ring feedback) and the Akai MPK mini IV (knobs, pads, keys; no LED feedback); other controllers work raw.
 
 The design spec is in [`docs/`](docs/), the visual style in [`design/`](design/), controller profiles in [`profiles/`](profiles/).
 

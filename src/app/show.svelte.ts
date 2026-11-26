@@ -9,7 +9,7 @@
  */
 import { untrack } from 'svelte';
 import { Engine, type Runtime } from '../core/engine';
-import { findControl, findProfile, type ControllerProfile, type ProfileControl } from '../core/profile';
+import { findControl, findProfile, wantsFeedback, type ControllerProfile, type ProfileControl } from '../core/profile';
 import { SendScheduler, type SchedulerMetrics } from '../core/scheduler';
 import { BpmLock } from '../core/bpm';
 import type { MidiEvent } from '../core/midi/parse';
@@ -496,6 +496,7 @@ class Show {
   #initDevice(d: Pick<DeviceRow, 'name' | 'alias' | 'profile'>, force = false): void {
     if (!force && this.#initialized.has(d.name)) return;
     this.#initialized.add(d.name);
+    if (!wantsFeedback(d.profile)) return;
     const init = d.profile?.init as { sysex?: string } | undefined;
     if (init?.sysex) {
       if (!midi.sysex) {
@@ -521,6 +522,7 @@ class Show {
 
   /** All LEDs off: every profiled note control, plus every note on channel 1 (transport and other lit buttons). */
   #clearLeds(name: string, profile: ControllerProfile | undefined): void {
+    if (!wantsFeedback(profile)) return;
     const bytes: number[] = [];
     const seen = new Set<string>();
     const off = (channel: number, number: number) => {
@@ -589,6 +591,7 @@ class Show {
     const name = this.inputNameFor(device);
     if (!name) return;
     const profile = this.profileFor(device);
+    if (!wantsFeedback(profile)) return;
     const control = profile?.controls.find((c) => c.kind === 'note' && c.channel === channel && c.number === number);
     if (profile && !control) return;
     const onVel = control?.led === 'rgb' ? APC_LED_ON : 127;

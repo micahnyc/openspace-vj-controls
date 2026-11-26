@@ -31,6 +31,8 @@ export interface ControllerProfile {
   /** Substrings of the OS device name that select this profile. */
   match: string[];
   controls: ProfileControl[];
+  /** false: the device has no host-controlled LEDs, so the app sends it nothing (default true). */
+  feedback?: boolean;
   [extra: string]: unknown;
 }
 
@@ -41,6 +43,11 @@ export function findProfile(
 ): ControllerProfile | undefined {
   const name = deviceName.toLowerCase();
   return profiles.find((p) => p.match.some((m) => name.includes(m.toLowerCase())));
+}
+
+/** Whether the app may send LED and ring messages to a device (unprofiled devices: yes). */
+export function wantsFeedback(profile: ControllerProfile | undefined): boolean {
+  return profile?.feedback !== false;
 }
 
 /** Profile control addressed by an event; note on and note off both match a 'note' control. */

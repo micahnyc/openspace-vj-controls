@@ -1,0 +1,558 @@
+{
+  "profileVersion": 1,
+  "name": "Akai MPK mini IV",
+  "match": [
+    "MPK mini IV"
+  ],
+  "source": "https://cdn.inmusicbrands.com/akai/mpk-mini-4/guides/MPK%20mini%20IV%20-%20User%20Guide%20-%20v1.2.pdf",
+  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the Software Control port and are not in this profile; MIDI learn still works for them. The pitch wheel sends pitch bend, which profiles cannot name. Akai does not publish the factory CC and note numbers, so they are marked verify.",
+  "feedback": false,
+  "feedbackNote": "No host-controlled LEDs: the app sends this device no LED or ring messages (they could be forwarded out its MIDI DIN port as notes).",
+  "defaults": {
+    "slider": "range",
+    "knob": "beatInterval",
+    "encoder": "beatInterval",
+    "pad": "instant",
+    "button": "instant"
+  },
+  "controls": [
+    {
+      "id": "knob-1",
+      "label": "Knob 1",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 70,
+      "mode": "absolute",
+      "group": "knobs",
+      "verify": "CC 70-77 on the keys/knobs channel (MidiCh) is the MPK mini mk3 layout, assumed for the IV. The IV knobs are endless; KnobM must be Abs."
+    },
+    {
+      "id": "knob-2",
+      "label": "Knob 2",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 71,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "knob-3",
+      "label": "Knob 3",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 72,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "knob-4",
+      "label": "Knob 4",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 73,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "knob-5",
+      "label": "Knob 5",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 74,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "knob-6",
+      "label": "Knob 6",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 75,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "knob-7",
+      "label": "Knob 7",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 76,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "knob-8",
+      "label": "Knob 8",
+      "type": "knob",
+      "kind": "cc",
+      "channel": 1,
+      "number": 77,
+      "mode": "absolute",
+      "group": "knobs"
+    },
+    {
+      "id": "pad-a1",
+      "label": "Pad A1",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 36,
+      "group": "pads-a",
+      "grid": {
+        "row": 1,
+        "col": 0
+      },
+      "verify": "Bank A notes 36-43 on channel 10 (PadCh) assumed from the mk3. Notes mode only; CC# and Prog Change pad modes send other messages."
+    },
+    {
+      "id": "pad-a2",
+      "label": "Pad A2",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 37,
+      "group": "pads-a",
+      "grid": {
+        "row": 1,
+        "col": 1
+      }
+    },
+    {
+      "id": "pad-a3",
+      "label": "Pad A3",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 38,
+      "group": "pads-a",
+      "grid": {
+        "row": 1,
+        "col": 2
+      }
+    },
+    {
+      "id": "pad-a4",
+      "label": "Pad A4",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 39,
+      "group": "pads-a",
+      "grid": {
+        "row": 1,
+        "col": 3
+      }
+    },
+    {
+      "id": "pad-a5",
+      "label": "Pad A5",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 40,
+      "group": "pads-a",
+      "grid": {
+        "row": 0,
+        "col": 0
+      }
+    },
+    {
+      "id": "pad-a6",
+      "label": "Pad A6",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 41,
+      "group": "pads-a",
+      "grid": {
+        "row": 0,
+        "col": 1
+      }
+    },
+    {
+      "id": "pad-a7",
+      "label": "Pad A7",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 42,
+      "group": "pads-a",
+      "grid": {
+        "row": 0,
+        "col": 2
+      }
+    },
+    {
+      "id": "pad-a8",
+      "label": "Pad A8",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 43,
+      "group": "pads-a",
+      "grid": {
+        "row": 0,
+        "col": 3
+      }
+    },
+    {
+      "id": "pad-b1",
+      "label": "Pad B1",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 44,
+      "group": "pads-b",
+      "grid": {
+        "row": 1,
+        "col": 0
+      },
+      "verify": "Bank B notes 44-51 on channel 10 (PadCh) assumed from the mk3. Notes mode only; CC# and Prog Change pad modes send other messages."
+    },
+    {
+      "id": "pad-b2",
+      "label": "Pad B2",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 45,
+      "group": "pads-b",
+      "grid": {
+        "row": 1,
+        "col": 1
+      }
+    },
+    {
+      "id": "pad-b3",
+      "label": "Pad B3",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 46,
+      "group": "pads-b",
+      "grid": {
+        "row": 1,
+        "col": 2
+      }
+    },
+    {
+      "id": "pad-b4",
+      "label": "Pad B4",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 47,
+      "group": "pads-b",
+      "grid": {
+        "row": 1,
+        "col": 3
+      }
+    },
+    {
+      "id": "pad-b5",
+      "label": "Pad B5",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 48,
+      "group": "pads-b",
+      "grid": {
+        "row": 0,
+        "col": 0
+      }
+    },
+    {
+      "id": "pad-b6",
+      "label": "Pad B6",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 49,
+      "group": "pads-b",
+      "grid": {
+        "row": 0,
+        "col": 1
+      }
+    },
+    {
+      "id": "pad-b7",
+      "label": "Pad B7",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 50,
+      "group": "pads-b",
+      "grid": {
+        "row": 0,
+        "col": 2
+      }
+    },
+    {
+      "id": "pad-b8",
+      "label": "Pad B8",
+      "type": "pad",
+      "kind": "note",
+      "channel": 10,
+      "number": 51,
+      "group": "pads-b",
+      "grid": {
+        "row": 0,
+        "col": 3
+      }
+    },
+    {
+      "id": "key-48",
+      "label": "Key C3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 48,
+      "group": "keys",
+      "verify": "Keys at octave 0 assumed to span C3-C5 (notes 48-72). OCT -/+ shifts them, so learn keys at octave 0."
+    },
+    {
+      "id": "key-49",
+      "label": "Key C#3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 49,
+      "group": "keys"
+    },
+    {
+      "id": "key-50",
+      "label": "Key D3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 50,
+      "group": "keys"
+    },
+    {
+      "id": "key-51",
+      "label": "Key D#3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 51,
+      "group": "keys"
+    },
+    {
+      "id": "key-52",
+      "label": "Key E3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 52,
+      "group": "keys"
+    },
+    {
+      "id": "key-53",
+      "label": "Key F3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 53,
+      "group": "keys"
+    },
+    {
+      "id": "key-54",
+      "label": "Key F#3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 54,
+      "group": "keys"
+    },
+    {
+      "id": "key-55",
+      "label": "Key G3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 55,
+      "group": "keys"
+    },
+    {
+      "id": "key-56",
+      "label": "Key G#3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 56,
+      "group": "keys"
+    },
+    {
+      "id": "key-57",
+      "label": "Key A3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 57,
+      "group": "keys"
+    },
+    {
+      "id": "key-58",
+      "label": "Key A#3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 58,
+      "group": "keys"
+    },
+    {
+      "id": "key-59",
+      "label": "Key B3",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 59,
+      "group": "keys"
+    },
+    {
+      "id": "key-60",
+      "label": "Key C4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 60,
+      "group": "keys"
+    },
+    {
+      "id": "key-61",
+      "label": "Key C#4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 61,
+      "group": "keys"
+    },
+    {
+      "id": "key-62",
+      "label": "Key D4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 62,
+      "group": "keys"
+    },
+    {
+      "id": "key-63",
+      "label": "Key D#4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 63,
+      "group": "keys"
+    },
+    {
+      "id": "key-64",
+      "label": "Key E4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 64,
+      "group": "keys"
+    },
+    {
+      "id": "key-65",
+      "label": "Key F4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 65,
+      "group": "keys"
+    },
+    {
+      "id": "key-66",
+      "label": "Key F#4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 66,
+      "group": "keys"
+    },
+    {
+      "id": "key-67",
+      "label": "Key G4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 67,
+      "group": "keys"
+    },
+    {
+      "id": "key-68",
+      "label": "Key G#4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 68,
+      "group": "keys"
+    },
+    {
+      "id": "key-69",
+      "label": "Key A4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 69,
+      "group": "keys"
+    },
+    {
+      "id": "key-70",
+      "label": "Key A#4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 70,
+      "group": "keys"
+    },
+    {
+      "id": "key-71",
+      "label": "Key B4",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 71,
+      "group": "keys"
+    },
+    {
+      "id": "key-72",
+      "label": "Key C5",
+      "type": "button",
+      "kind": "note",
+      "channel": 1,
+      "number": 72,
+      "group": "keys"
+    },
+    {
+      "id": "mod-wheel",
+      "label": "Mod wheel",
+      "type": "slider",
+      "kind": "cc",
+      "channel": 1,
+      "number": 1,
+      "mode": "absolute",
+      "group": "wheels"
+    },
+    {
+      "id": "sustain",
+      "label": "Sustain pedal",
+      "type": "button",
+      "kind": "cc",
+      "channel": 1,
+      "number": 64,
+      "mode": "absolute",
+      "group": "wheels",
+      "verify": "If the pedal reads inverted, flip Sust in the Global Menu."
+    }
+  ]
+}
