@@ -8,6 +8,7 @@
  * outside the UI framework").
  */
 import { untrack } from 'svelte';
+import { aliasForPort } from '../core/devices';
 import { Engine, type Runtime } from '../core/engine';
 import { findControl, findProfile, wantsFeedback, type ControllerProfile, type ProfileControl } from '../core/profile';
 import { SendScheduler, type SchedulerMetrics } from '../core/scheduler';
@@ -391,13 +392,10 @@ class Show {
     return rows;
   }
 
-  /** Alias of the file device that matches an OS device name: exact first, then substring. */
+  /** Alias of the file device that matches an OS device name (see aliasForPort). */
   aliasFor(inputName: string): string | undefined {
-    const entries = Object.entries(this.file.devices);
-    const exact = entries.find(([, d]) => d.match === inputName);
-    if (exact) return exact[0];
-    const lower = inputName.toLowerCase();
-    return entries.find(([, d]) => lower.includes(d.match.toLowerCase()))?.[0];
+    const connected = midi.inputs.filter((i) => i.state === 'connected').map((i) => i.name);
+    return aliasForPort(this.file.devices, inputName, connected);
   }
 
   /** OS input name currently matching an alias. */
