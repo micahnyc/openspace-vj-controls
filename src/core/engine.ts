@@ -53,6 +53,12 @@ export interface EngineEnv {
   available(b: Binding): boolean;
   /** Property limits from OpenSpace metadata, if known. */
   limits(uri: string): { min?: number | number[]; max?: number | number[] } | undefined;
+  /**
+   * For an `...Enabled` property whose owner also has a `Fade` (renderables):
+   * the owner's URI, e.g. "Scene.X.Renderable". Setting Enabled alone leaves
+   * Fade at 0 and the thing invisible, so these go through fadeIn/fadeOut.
+   */
+  fadeOwner?(uri: string): string | undefined;
 }
 
 /** Per-binding live state. Public fields are read by the UI. */
@@ -378,8 +384,7 @@ export class Engine {
         if (next === undefined) return;
         r.toggle = next;
         r.last = next;
-        this.#drivenAt.set(a.target.uri, t);
-        this.#out.event({ kind: 'set', uri: a.target.uri, value: next }, t);
+        this.#setBool(a.target.uri, next, t);
         this.#led(s, next ? 'on' : 'off');
         return;
       }
@@ -475,6 +480,22 @@ export class Engine {
     return r.step;
   }
 
+  /**
+   * Turn a bool property on or off. Renderable `Enabled` goes through
+   * openspace.fadeIn/fadeOut (default fade time, or `fadeSeconds`), which also
+   * sets Fade; anything else is a plain set.
+   */
+  #setBool(uri: string, value: boolean, t: number, fadeSeconds?: number): void {
+    this.#drivenAt.set(uri, t);
+    const owner = this.#env.fadeOwner?.(uri);
+    if (!owner) {
+      this.#out.event({ kind: 'set', uri, value }, t);
+      return;
+    }
+    const time = fadeSeconds === undefined ? '' : `, ${fadeSeconds}`;
+    this.#out.event({ kind: 'lua', script: `openspace.${value ? 'fadeIn' : 'fadeOut'}(${JSON.stringify(owner)}${time})` }, t);
+  }
+
   #sendCycle(r: Runtime, uri: string, value: unknown, t: number): void {
     r.last = value;
     this.#drivenAt.set(uri, t);
@@ -505,8 +526,7 @@ export class Engine {
         const next = state > 0;
         r.toggle = next;
         r.last = next;
-        this.#drivenAt.set(a.target.uri, t);
-        this.#out.event({ kind: 'set', uri: a.target.uri, value: next }, t);
+        this.#setBool(a.target.uri, next, t);
         return;
       }
       case 'property.cycle': {
@@ -573,8 +593,8 @@ export class Engine {
         if (r.toggle === next) return;
         r.toggle = next;
         r.last = next;
-        this.#drivenAt.set(a.target.uri, now);
-        this.#out.event({ kind: 'set', uri: a.target.uri, value: next }, now);
+        // On the beat: no fade time, but still through fadeIn so Fade is set.
+        this.#setBool(a.target.uri, next, now, 0);
         return;
       }
       case 'beat.value': {

@@ -4,7 +4,7 @@ import { parseMidi } from './midi/parse';
 import type { OutMsg } from './scheduler';
 import type { BeatBinding, Binding, EqBinding, MidiBinding, MidiSource } from './types';
 
-function setup(bindings: Binding[], opts: { missing?: string[] } = {}) {
+function setup(bindings: Binding[], opts: { missing?: string[]; fade?: boolean } = {}) {
   const values: { key: string; msg: OutMsg }[] = [];
   const events: OutMsg[] = [];
   const leds: string[] = [];
@@ -19,6 +19,7 @@ function setup(bindings: Binding[], opts: { missing?: string[] } = {}) {
     {
       available: (b) => !('target' in b.action && opts.missing?.includes(b.action.target.uri)),
       limits: (uri) => (uri.endsWith('Opacity') ? { min: 0, max: 1 } : undefined),
+      fadeOwner: (uri) => (opts.fade && uri.endsWith('.Enabled') ? uri.slice(0, -'.Enabled'.length) : undefined),
     },
   );
   engine.setBindings(bindings);
@@ -101,6 +102,28 @@ describe('direct property control', () => {
     midi([0xe1, 0x7f, 0x7f]);
     midi([0xb0, 0, 127]); // CC 0 is not the wheel
     expect(values).toHaveLength(0);
+  });
+
+  it('turns renderables on and off with fadeIn/fadeOut, so Fade follows', () => {
+    const { events, midi } = setup(
+      [{ id: 'b', name: '', muted: false, source: note(5), action: { type: 'property.bool', target: enabled, behavior: 'toggle' } }],
+      { fade: true },
+    );
+    midi([0x90, 5, 127]);
+    midi([0x80, 5, 0]);
+    midi([0x90, 5, 127]);
+    expect(events).toEqual([
+      { kind: 'lua', script: 'openspace.fadeIn("Scene.EarthTrail.Renderable")' },
+      { kind: 'lua', script: 'openspace.fadeOut("Scene.EarthTrail.Renderable")' },
+    ]);
+  });
+
+  it('still sets plain bool properties directly', () => {
+    const { events, midi } = setup([
+      { id: 'b', name: '', muted: false, source: note(5), action: { type: 'property.bool', target: enabled, behavior: 'toggle' } },
+    ]);
+    midi([0x90, 5, 127]);
+    expect(events).toEqual([{ kind: 'set', uri: enabled.uri, value: true }]);
   });
 
   it('skips muted bindings and bindings with a missing target', () => {
@@ -248,6 +271,17 @@ describe('BPM bindings', () => {
     for (let t = 0; t <= 8000; t += 10) engine.tick(t);
     // 120 BPM, every 4 beats = every 2 s: initial state then flips at 2, 4, 6, 8 s
     expect(events.map((e) => (e as { value: boolean }).value)).toEqual([true, false, true, false, true]);
+  });
+
+  it('bool on a renderable fades with no fade time, to stay on the beat', () => {
+    const { events, engine } = setup([toggle], { fade: true });
+    engine.tempo.setBpm(120, 0);
+    engine.tempo.resync(0);
+    for (let t = 0; t <= 2000; t += 10) engine.tick(t);
+    expect(events).toEqual([
+      { kind: 'lua', script: 'openspace.fadeIn("Scene.EarthTrail.Renderable", 0)' },
+      { kind: 'lua', script: 'openspace.fadeOut("Scene.EarthTrail.Renderable", 0)' },
+    ]);
   });
 
   type Set = { value: number; interpolateSeconds?: number };

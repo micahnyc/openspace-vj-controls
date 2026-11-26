@@ -143,6 +143,11 @@ class Show {
       {
         available: (b) => this.#available(b),
         limits: (uri) => this.#propLimits.get(uri),
+        fadeOwner: (uri) => {
+          if (!uri.endsWith('.Enabled')) return undefined;
+          const owner = uri.slice(0, -'.Enabled'.length);
+          return this.#propSet.has(`${owner}.Fade`) ? owner : undefined;
+        },
       },
     );
     this.subs = new PropertySubscriptions((uri, value) => this.#onPropertyValue(uri, value));
