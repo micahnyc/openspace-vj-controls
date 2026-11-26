@@ -114,6 +114,8 @@ class Show {
 
   // Non-reactive caches for the hot path.
   #propSet = new Set<string>();
+  /** Switched-off devices already warned about this session (cleared when switched back on and played). */
+  #warnedOff = new Set<string>();
   #propLimits = new Map<string, { min?: number | number[]; max?: number | number[] }>();
   #actionSet = new Set<string>();
   #discoveryReady = false;
@@ -521,7 +523,16 @@ class Show {
       });
       return;
     }
-    if (!alias || settings.inactiveDevices.includes(alias)) return;
+    if (!alias) return;
+    if (settings.inactiveDevices.includes(alias)) {
+      // Say so once: a switched-off device with mappings otherwise just looks broken.
+      if (!this.#warnedOff.has(alias) && this.bindings.some((b) => b.source.kind === 'midi' && b.source.device === alias)) {
+        this.#warnedOff.add(alias);
+        this.note(`${unit} is switched off, so its mappings are ignored. Click it in the top bar to use it.`, true);
+      }
+      return;
+    }
+    this.#warnedOff.delete(alias);
     this.engine.handleMidi(alias, ev, port);
     if (ev.kind === 'cc' && port === MAIN_PORT) this.#echoRing(alias, ev);
   }

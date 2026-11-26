@@ -65,11 +65,13 @@
             aria-pressed={d.active && d.known}
             disabled={!d.connected && !d.known}
             onclick={() => show.setDeviceActive(d, !(d.active && d.known))}
-            title={d.connected ? (d.ports.length > 1 ? `${d.unit}: ${d.ports.length} ports (${d.ports.join(', ')})` : d.unit) : `${d.unit} is not connected`}
+            title={!d.connected
+              ? `${d.unit} is not connected`
+              : `${d.unit}${d.ports.length > 1 ? ` (${d.ports.length} ports)` : ''}: ${d.active && d.known ? 'ON, its mappings respond. Click to switch it off.' : 'OFF, its MIDI is ignored. Click to use it.'}`}
           >
-            <span class="light {d.connected ? (d.active && d.known ? 'on-dark' : 'on-midi') : 'on-warn'}" aria-hidden="true"></span>
+            <span class="light {d.connected ? (d.active && d.known ? 'on-dark' : '') : 'on-warn'}" aria-hidden="true"></span>
             {d.alias ? d.alias.toUpperCase() : d.unit}
-            {#if !d.connected}<span class="small">OFFLINE</span>{/if}
+            {#if !d.connected}<span class="small">OFFLINE</span>{:else if !(d.active && d.known)}<span class="small">OFF</span>{/if}
           </button>
         {:else}
           <span class="muted">No MIDI devices. Plug one in; it appears here.</span>
