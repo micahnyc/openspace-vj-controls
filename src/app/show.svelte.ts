@@ -489,10 +489,14 @@ class Show {
       const learn = this.#learn;
       this.#learn = null;
       this.learning = false;
-      const row = this.devices.find((d) => d.unit === unit && !d.known);
+      // Learning from a device means using it: add it if new, switch it on if it was off
+      // (otherwise the new mapping would silently never fire).
+      const row = this.devices.find((d) => d.unit === unit && (alias ? d.alias === alias : !d.known));
       const deviceAlias =
-        alias ??
-        this.setDeviceActive(row ?? { alias: '', name: ev.device, unit, ports: [ev.device], profile: undefined, connected: true, active: true, known: false }, true);
+        alias && !settings.inactiveDevices.includes(alias)
+          ? alias
+          : this.setDeviceActive(row ?? { alias: alias ?? '', name: ev.device, unit, ports: [ev.device], profile: undefined, connected: true, active: true, known: !!alias }, true);
+      if (alias && row && !row.active) this.note(`${unit} was switched off; learning a control on it switched it on.`);
       // Profile controls describe the main port; the same address on another port is something else.
       const profile = port === MAIN_PORT ? this.profileFor(deviceAlias) : undefined;
       learn({
