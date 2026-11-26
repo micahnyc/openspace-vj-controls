@@ -482,15 +482,17 @@ export class Engine {
   }
 
   /**
-   * Turn a bool property on or off. A renderable's `Enabled` goes through
-   * openspace.fadeIn/fadeOut unless the mapping says 'direct'; the fade time
-   * is the mapping's, else `defaultSeconds`, else OpenSpace's FadeDuration.
-   * Anything else is a plain set.
+   * Turn a bool property on or off: a plain set. For a renderable's `Enabled`,
+   * switching on also sets its Fade to 1 (Enabled alone can leave it invisible).
+   * With the mapping's 'fade' option it goes through openspace.fadeIn/fadeOut
+   * instead; the fade time is the mapping's, else `defaultSeconds`, else
+   * OpenSpace's FadeDuration.
    */
   #setBool(uri: string, value: boolean, t: number, style: EnableStyle, defaultSeconds?: number): void {
     this.#drivenAt.set(uri, t);
-    const owner = style.enable === 'direct' ? undefined : this.#env.fadeOwner?.(uri);
-    if (!owner) {
+    const owner = this.#env.fadeOwner?.(uri);
+    if (!owner || style.enable !== 'fade') {
+      if (owner && value) this.#out.event({ kind: 'set', uri: `${owner}.Fade`, value: 1 }, t);
       this.#out.event({ kind: 'set', uri, value }, t);
       return;
     }

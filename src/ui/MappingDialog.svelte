@@ -56,8 +56,8 @@
   let invert = $state(false);
   let interpolate = $state(false);
   let behavior: 'instant' | 'toggle' = $state('instant');
-  /** On/off on a renderable: fade in/out, or set Enabled directly (EnableStyle). */
-  let enable: 'fade' | 'direct' = $state('fade');
+  /** On/off on a renderable: set Enabled directly (default), or fade in/out (EnableStyle). */
+  let enable: 'fade' | 'direct' = $state('direct');
   /** Fade seconds; blank = the default (OpenSpace's for MIDI, 0 for beat and EQ). */
   let fadeText = $state('');
   let affectBinding = $state('');
@@ -157,11 +157,11 @@
   }
 
   function loadEnable(a: EnableStyle) {
-    enable = a.enable ?? 'fade';
+    enable = a.enable ?? 'direct';
     fadeText = a.fadeSeconds === undefined ? '' : String(a.fadeSeconds);
   }
 
-  /** A renderable's Enabled with a Fade next to it: offer fade vs direct. */
+  /** A renderable's Enabled with a Fade next to it: offer direct vs fade. */
   const fadeable = $derived.by(() => {
     const uri = (prop as PropertyRef | null)?.uri;
     if (!uri?.endsWith('.Enabled')) return false;
@@ -171,13 +171,12 @@
 
   /** The EnableStyle fields to save, or an error. Defaults are left out of the file. */
   function enableStyle(): { style: EnableStyle } | { error: string } {
-    if (!fadeable) return { style: {} };
-    if (enable === 'direct') return { style: { enable: 'direct' } };
+    if (!fadeable || enable === 'direct') return { style: {} };
     const text = fadeText.trim();
-    if (text === '') return { style: {} };
+    if (text === '') return { style: { enable: 'fade' } };
     const seconds = Number(text);
     if (!Number.isFinite(seconds) || seconds < 0) return { error: 'Fade time must be 0 or more seconds, or blank for the default.' };
-    return { style: { fadeSeconds: seconds } };
+    return { style: { enable: 'fade', fadeSeconds: seconds } };
   }
 
   // ---------- load existing ----------
@@ -540,8 +539,8 @@
   {#if fadeable}
     <fieldset class="inline">
       <legend class="label">TURN ON</legend>
-      <button type="button" aria-pressed={enable === 'fade'} onclick={() => (enable = 'fade')}>FADE</button>
       <button type="button" aria-pressed={enable === 'direct'} onclick={() => (enable = 'direct')}>DIRECT</button>
+      <button type="button" aria-pressed={enable === 'fade'} onclick={() => (enable = 'fade')}>FADE</button>
       {#if enable === 'fade'}
         <label class="seconds">
           <input type="number" min="0" step="0.1" placeholder="default" value={fadeText} oninput={(e) => (fadeText = e.currentTarget.value)} aria-label="Fade seconds" />
@@ -549,7 +548,7 @@
         </label>
         <span class="muted small">Fades in and out. Blank: {defaultHint}.</span>
       {:else}
-        <span class="muted small">Sets Enabled only. Shows nothing if its Fade is at 0.</span>
+        <span class="muted small">Sets Enabled true/false. Switching on also sets Fade to 1 so it shows.</span>
       {/if}
     </fieldset>
   {/if}

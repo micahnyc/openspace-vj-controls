@@ -93,13 +93,16 @@ export interface PropertySetAction {
 /** MIDI note -> bool property. */
 /**
  * How an on/off mapping drives a renderable's `Enabled` when the renderable
- * also has a `Fade`. Enabled alone leaves Fade where it was (often 0, so the
- * thing stays invisible); fading sets both, the way the OpenSpace GUI does.
+ * also has a `Fade`.
  */
 export interface EnableStyle {
-  /** 'fade' (default): openspace.fadeIn/fadeOut. 'direct': set Enabled and nothing else. */
+  /**
+   * 'direct' (default): set Enabled true/false. Switching on also sets Fade to 1,
+   * since Enabled alone leaves Fade where it was (often 0: still invisible).
+   * 'fade': openspace.fadeIn/fadeOut, the animated effect the OpenSpace GUI uses.
+   */
   enable?: 'fade' | 'direct';
-  /** Fade time in seconds. Absent: OpenSpace's own FadeDuration for MIDI, 0 for beat and EQ. */
+  /** With 'fade': seconds. Absent: OpenSpace's own FadeDuration for MIDI, 0 for beat and EQ. */
   fadeSeconds?: number;
 }
 

@@ -104,29 +104,33 @@ describe('direct property control', () => {
     expect(values).toHaveLength(0);
   });
 
-  it('turns renderables on and off with fadeIn/fadeOut, so Fade follows', () => {
+  it('by default sets Enabled directly; switching on also sets Fade to 1 so it shows', () => {
     const { events, midi } = setup(
       [{ id: 'b', name: '', muted: false, source: note(5), action: { type: 'property.bool', target: enabled, behavior: 'toggle' } }],
       { fade: true },
     );
     midi([0x90, 5, 127]);
-    midi([0x80, 5, 0]);
     midi([0x90, 5, 127]);
     expect(events).toEqual([
-      { kind: 'lua', script: 'openspace.fadeIn("Scene.EarthTrail.Renderable")' },
-      { kind: 'lua', script: 'openspace.fadeOut("Scene.EarthTrail.Renderable")' },
+      { kind: 'set', uri: 'Scene.EarthTrail.Renderable.Fade', value: 1 },
+      { kind: 'set', uri: enabled.uri, value: true },
+      { kind: 'set', uri: enabled.uri, value: false },
     ]);
   });
 
-  it("fade options: 'direct' sets Enabled only; fadeSeconds sets the fade time", () => {
+  it("with the 'fade' option, fades in and out (fadeSeconds sets the time)", () => {
     const bool = (extra: object): Binding => ({
       id: 'b', name: '', muted: false, source: note(5),
       action: { type: 'property.bool', target: enabled, behavior: 'toggle', ...extra },
     } as Binding);
-    const direct = setup([bool({ enable: 'direct' })], { fade: true });
-    direct.midi([0x90, 5, 127]);
-    expect(direct.events).toEqual([{ kind: 'set', uri: enabled.uri, value: true }]);
-    const slow = setup([bool({ fadeSeconds: 2.5 })], { fade: true });
+    const fade = setup([bool({ enable: 'fade' })], { fade: true });
+    fade.midi([0x90, 5, 127]);
+    fade.midi([0x90, 5, 127]);
+    expect(fade.events).toEqual([
+      { kind: 'lua', script: 'openspace.fadeIn("Scene.EarthTrail.Renderable")' },
+      { kind: 'lua', script: 'openspace.fadeOut("Scene.EarthTrail.Renderable")' },
+    ]);
+    const slow = setup([bool({ enable: 'fade', fadeSeconds: 2.5 })], { fade: true });
     slow.midi([0x90, 5, 127]);
     expect(slow.events).toEqual([{ kind: 'lua', script: 'openspace.fadeIn("Scene.EarthTrail.Renderable", 2.5)' }]);
   });
@@ -286,8 +290,8 @@ describe('BPM bindings', () => {
     expect(events.map((e) => (e as { value: boolean }).value)).toEqual([true, false, true, false, true]);
   });
 
-  it('bool on a renderable fades with no fade time, to stay on the beat', () => {
-    const { events, engine } = setup([toggle], { fade: true });
+  it('bool on a renderable with the fade option fades in 0 s by default, to stay on the beat', () => {
+    const { events, engine } = setup([{ ...toggle, action: { ...toggle.action, enable: 'fade' } } as BeatBinding], { fade: true });
     engine.tempo.setBpm(120, 0);
     engine.tempo.resync(0);
     for (let t = 0; t <= 2000; t += 10) engine.tick(t);

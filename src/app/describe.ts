@@ -41,10 +41,10 @@ export function shortUri(uri: string): string {
   return `${parts[0]} › ${parts[parts.length - 1]}`;
 }
 
-/** " · direct" or " · fade 2 s" when an on/off mapping isn't using its default. */
+/** " · fade" or " · fade 2 s" when an on/off mapping fades instead of switching. */
 function enableLabel(a: EnableStyle): string {
-  if (a.enable === 'direct') return ' · direct';
-  return a.fadeSeconds === undefined ? '' : ` · fade ${fmtNum(a.fadeSeconds)} s`;
+  if (a.enable !== 'fade') return '';
+  return a.fadeSeconds === undefined ? ' · fade' : ` · fade ${fmtNum(a.fadeSeconds)} s`;
 }
 
 export function actionLabel(b: Binding, bindingName: (id: string) => string): string {
