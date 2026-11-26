@@ -6,6 +6,8 @@
    * connected device to use for any device in the file that isn't plugged in.
    */
   import { show } from '../app/show.svelte';
+  import { findProfile } from '../core/profile';
+  import { builtInProfiles } from '../profiles';
   import { allBindings, listScripts, type MappingFile } from '../presets/schema';
   import type { FsFileHandle } from '../presets/storage';
   import Dialog from './components/Dialog.svelte';
@@ -22,17 +24,24 @@
 
   // Controllers, not ports: a multi-port device is listed once.
   const connected = $derived(show.connectedUnits);
-  const unmatched = $derived(
-    Object.entries(pending.file.devices).filter(
-      ([, d]) => !connected.some((n) => n === d.match || n.toLowerCase().includes(d.match.toLowerCase())),
-    ),
-  );
+  const matches = (unit: string, match: string) => unit === match || unit.toLowerCase().includes(match.toLowerCase());
+  const unmatched = $derived(Object.entries(pending.file.devices).filter(([, d]) => !connected.some((n) => matches(n, d.match))));
+  /**
+   * Connected controllers no device in the file already uses. Offering one that
+   * is taken would give two devices the same controller, and its input would go
+   * to whichever comes first (the other's mappings go silent).
+   */
+  const free = $derived(connected.filter((n) => !Object.values(pending.file.devices).some((d) => matches(n, d.match))));
   let remap: Record<string, string> = $state({});
 
   function confirm() {
     const file = pending.file;
     for (const [alias, name] of Object.entries(remap)) {
-      if (name && file.devices[alias]) file.devices[alias] = { ...file.devices[alias], match: name };
+      if (!name || !file.devices[alias]) continue;
+      // The profile follows the controller: an APC40 entry pointed at another device isn't an APC40.
+      const profile = findProfile(builtInProfiles, name);
+      const { profile: _old, ...rest } = file.devices[alias];
+      file.devices[alias] = { ...rest, match: name, ...(profile ? { profile: profile.name } : {}) };
     }
     show.replaceFile(file, pending.handle, pending.name, pending.warnings);
     show.note(`Loaded ${pending.name}: ${count} mapping${count === 1 ? '' : 's'}.`);
@@ -59,16 +68,23 @@
   {#if unmatched.length}
     <div class="box">
       <span class="label">DEVICES NOT CONNECTED</span>
-      <p class="small">This file was made for controllers that aren't plugged in. Pick a connected device for each, or keep it to use later.</p>
-      {#each unmatched as [alias, d]}
-        <label class="remap">
-          <span><span class="readout">{alias}</span> <span class="muted">({d.match})</span></span>
-          <select bind:value={remap[alias]}>
-            <option value="">Keep as is</option>
-            {#each connected as n}<option value={n}>{n}</option>{/each}
-          </select>
-        </label>
-      {/each}
+      {#if free.length}
+        <p class="small">This file was made for controllers that aren't plugged in. Pick a connected device for each, or keep it to use later.</p>
+        {#each unmatched as [alias, d]}
+          <label class="remap">
+            <span><span class="readout">{alias}</span> <span class="muted">({d.match})</span></span>
+            <select bind:value={remap[alias]}>
+              <option value="">Keep as is</option>
+              {#each free as n}<option value={n}>{n}</option>{/each}
+            </select>
+          </label>
+        {/each}
+      {:else}
+        <p class="small">
+          {unmatched.map(([alias]) => alias).join(', ')}: not plugged in. {unmatched.length === 1 ? 'It keeps its' : 'They keep their'} mappings for when
+          {unmatched.length === 1 ? "it's" : "they're"} connected.
+        </p>
+      {/if}
     </div>
   {/if}
 
