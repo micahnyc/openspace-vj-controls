@@ -4,8 +4,15 @@
   "match": [
     "MPK mini IV"
   ],
+  "exclude": [
+    "MIDIIN",
+    "DAW Port",
+    "Plugin Port",
+    "Software Control Port",
+    "Din Port"
+  ],
   "source": "https://cdn.inmusicbrands.com/akai/mpk-mini-4/guides/MPK%20mini%20IV%20-%20User%20Guide%20-%20v1.2.pdf",
-  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the Software Control port and are not in this profile; MIDI learn still works for them. The pitch wheel sends pitch bend, which profiles cannot name. Akai does not publish the factory CC and note numbers, so they are marked verify.",
+  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the Software Control port and are not in this profile; MIDI learn still works for them. The pitch wheel sends pitch bend, which profiles cannot name. Keys, pads, knobs, mod wheel and the bank button were checked on hardware in preset USER1 (2026-11-26); the sustain pedal is unverified.",
   "feedback": false,
   "feedbackNote": "No host-controlled LEDs: the app sends this device no LED or ring messages (they could be forwarded out its MIDI DIN port as notes).",
   "defaults": {
@@ -22,10 +29,10 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 70,
+      "number": 24,
       "mode": "absolute",
       "group": "knobs",
-      "verify": "CC 70-77 on the keys/knobs channel (MidiCh) is the MPK mini mk3 layout, assumed for the IV. The IV knobs are endless; KnobM must be Abs."
+      "verify": "Endless knobs; the profile expects KnobM = Abs (Global Menu), which sends 0-127."
     },
     {
       "id": "knob-2",
@@ -33,7 +40,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 71,
+      "number": 25,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -43,7 +50,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 72,
+      "number": 26,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -53,7 +60,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 73,
+      "number": 27,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -63,7 +70,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 74,
+      "number": 28,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -73,7 +80,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 75,
+      "number": 29,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -83,7 +90,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 76,
+      "number": 30,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -93,7 +100,7 @@
       "type": "knob",
       "kind": "cc",
       "channel": 1,
-      "number": 77,
+      "number": 31,
       "mode": "absolute",
       "group": "knobs"
     },
@@ -109,7 +116,7 @@
         "row": 1,
         "col": 0
       },
-      "verify": "Bank A notes 36-43 on channel 10 (PadCh) assumed from the mk3. Notes mode only; CC# and Prog Change pad modes send other messages."
+      "verify": "Notes mode only; CC# and Prog Change pad modes send other messages. Pad pressure arrives as poly aftertouch, which profiles do not name."
     },
     {
       "id": "pad-a2",
@@ -214,7 +221,7 @@
         "row": 1,
         "col": 0
       },
-      "verify": "Bank B notes 44-51 on channel 10 (PadCh) assumed from the mk3. Notes mode only; CC# and Prog Change pad modes send other messages."
+      "verify": "Notes mode only; CC# and Prog Change pad modes send other messages. Pad pressure arrives as poly aftertouch, which profiles do not name."
     },
     {
       "id": "pad-b2",
@@ -315,7 +322,7 @@
       "channel": 1,
       "number": 48,
       "group": "keys",
-      "verify": "Keys at octave 0 assumed to span C3-C5 (notes 48-72). OCT -/+ shifts them, so learn keys at octave 0."
+      "verify": "Notes are for octave 0; OCT -/+ shifts them, so learn keys at octave 0."
     },
     {
       "id": "key-49",
@@ -542,6 +549,17 @@
       "number": 1,
       "mode": "absolute",
       "group": "wheels"
+    },
+    {
+      "id": "pad-bank",
+      "label": "Bank A/B button",
+      "type": "button",
+      "kind": "cc",
+      "channel": 1,
+      "number": 12,
+      "mode": "absolute",
+      "group": "pads",
+      "verify": "Also switches the pad bank on the MPK itself (127 on press, 0 on release)."
     },
     {
       "id": "sustain",

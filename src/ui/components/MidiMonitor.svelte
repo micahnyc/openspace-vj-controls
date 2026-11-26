@@ -16,6 +16,8 @@
     ev: MidiEvent;
     control: ProfileControl | undefined;
     profileName: string | undefined;
+    /** From a profiled device, a CC or note, and no control in the profile has its address. */
+    unknown: boolean;
   }
 
   let rows: Row[] = $state.raw([]);
@@ -40,11 +42,11 @@
     const profile = findProfile(builtInProfiles, ev.device);
     if (profileOnly && !profile) return;
     const control = profile ? findControl(profile, ev) : undefined;
-    if (profile && !control && (ev.kind === 'cc' || ev.kind === 'noteon' || ev.kind === 'noteoff')) {
-      unknownForProfile++;
-    }
+    // Profiles only name CCs and notes; aftertouch, pitch bend and sysex are not "missing" from them.
+    const unknown = !!profile && !control && (ev.kind === 'cc' || ev.kind === 'noteon' || ev.kind === 'noteoff');
+    if (unknown) unknownForProfile++;
     if (paused) return;
-    pending.push({ seq: ++seq, ev, control, profileName: profile?.name });
+    pending.push({ seq: ++seq, ev, control, profileName: profile?.name, unknown });
     if (!frame) frame = requestAnimationFrame(flush);
   });
 
@@ -158,7 +160,7 @@
         </thead>
         <tbody>
           {#each rows as r (r.seq)}
-            <tr class:unknown={r.profileName && !r.control && r.ev.channel !== null}>
+            <tr class:unknown={r.unknown}>
               <td>{fmtTime(r.ev.t)}</td>
               <td class="dev">{r.ev.device}</td>
               <td>{r.ev.channel ?? ''}</td>
@@ -172,7 +174,7 @@
                   <span class="ctl">{r.control.label}</span>
                   <span class="muted">{r.control.type}</span>
                   {#if r.control.verify}<span class="verify" title={r.control.verify}>VERIFY</span>{/if}
-                {:else if r.profileName}
+                {:else if r.unknown}
                   <span class="warn-text">NOT IN PROFILE</span>
                 {/if}
               </td>
