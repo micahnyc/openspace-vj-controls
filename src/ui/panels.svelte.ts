@@ -1,5 +1,5 @@
 /**
- * Which page sections (01-09) are shown and expanded. Hidden panels are
+ * Which page sections (01-10) are shown and expanded. Hidden panels are
  * remembered per browser (a viewer convenience, not part of the show file).
  */
 import { tick } from 'svelte';
@@ -9,12 +9,13 @@ export const PANELS = [
   { id: 'system', index: '01', title: 'SYSTEM' },
   { id: 'tempo', index: '02', title: 'TEMPO & EQ' },
   { id: 'mappings', index: '03', title: 'MAPPINGS' },
-  { id: 'openspace', index: '04', title: 'OPENSPACE' },
-  { id: 'sending', index: '05', title: 'SENDING & DEBUG' },
-  { id: 'palette', index: '06', title: 'PALETTE' },
-  { id: 'log', index: '07', title: 'LOG' },
-  { id: 'monitor', index: '08', title: 'MIDI MONITOR' },
-  { id: 'browser', index: '09', title: 'SCENE BROWSER' },
+  { id: 'defaults', index: '04', title: 'SHOW DEFAULTS' },
+  { id: 'openspace', index: '05', title: 'OPENSPACE' },
+  { id: 'sending', index: '06', title: 'SENDING & DEBUG' },
+  { id: 'palette', index: '07', title: 'PALETTE' },
+  { id: 'log', index: '08', title: 'LOG' },
+  { id: 'monitor', index: '09', title: 'MIDI MONITOR' },
+  { id: 'browser', index: '10', title: 'SCENE BROWSER' },
 ] as const;
 
 export type PanelId = (typeof PANELS)[number]['id'];
@@ -25,6 +26,7 @@ class Panels {
     system: true,
     tempo: true,
     mappings: true,
+    defaults: true,
     openspace: true,
     sending: false,
     palette: false,

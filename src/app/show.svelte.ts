@@ -24,12 +24,13 @@ import {
   type DeviceEntry,
   type MidiMessage,
   type Palette,
+  type ShowDefault,
 } from '../core/types';
 import { audio } from '../inputs/audio/audio.svelte';
 import { midi, parseHexBytes } from '../inputs/midi/webmidi.svelte';
 import { connection } from '../openspace/connection.svelte';
 import { discovery } from '../openspace/discovery.svelte';
-import { OpenSpaceSink, readLua } from '../openspace/sender';
+import { OpenSpaceSink, defaultsLua, readLua, runScriptChecked } from '../openspace/sender';
 import { PropertySubscriptions } from '../openspace/subscriptions';
 import { Ticker } from '../platform/ticker';
 import { builtInProfiles } from '../profiles';
@@ -307,6 +308,8 @@ class Show {
     this.subs.attach(api);
     // Fetch the property tree and action list once per connection (the mapping editor searches this cache).
     if (refreshLists) void discovery.refresh(api);
+    // Show defaults first, so mappings re-read the values the show starts from.
+    await this.applyDefaults(api);
     const bindings = $state.snapshot(allBindings(this.file)) as Binding[];
     const uris = this.#mappedUris(bindings);
     this.subs.sync(uris);
@@ -783,6 +786,45 @@ class Show {
     this.dirty = false;
     // Re-read values for the new mappings if connected.
     if (connection.api) void this.#onConnected(false);
+  }
+
+  // ---------------- show defaults ----------------
+
+  /**
+   * Set every show default in OpenSpace (one script). Runs on every connect;
+   * also from the panel's APPLY NOW. Returns false if not connected or it failed.
+   */
+  async applyDefaults(api = connection.api): Promise<boolean> {
+    const defaults = $state.snapshot(this.file.defaults) as ShowDefault[];
+    if (!api || defaults.length === 0) return false;
+    try {
+      const r = await runScriptChecked(api, defaultsLua(defaults));
+      if (!r.ok) {
+        this.note(`Show defaults failed: ${r.error}`, true);
+        return false;
+      }
+      this.note(`Show defaults applied (${defaults.length}).`);
+      return true;
+    } catch (e) {
+      this.note(`Show defaults failed: ${e instanceof Error ? e.message : String(e)}`, true);
+      return false;
+    }
+  }
+
+  addDefault(d: ShowDefault): void {
+    this.file.defaults.push(d);
+    this.dirty = true;
+  }
+
+  updateDefault(i: number, d: ShowDefault): void {
+    if (!this.file.defaults[i]) return;
+    this.file.defaults[i] = d;
+    this.dirty = true;
+  }
+
+  removeDefault(i: number): void {
+    this.file.defaults.splice(i, 1);
+    this.dirty = true;
   }
 
   setPalette(p: Palette): void {

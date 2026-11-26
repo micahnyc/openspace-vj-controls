@@ -278,6 +278,32 @@ export interface EqBinding extends BindingBase {
 
 export type Binding = MidiBinding | BeatBinding | EqBinding;
 
+/**
+ * A property value the show sets every time the app connects to OpenSpace
+ * (page load, reconnect, OpenSpace restart). `uri` may use `*` wildcards, as
+ * openspace.setPropertyValue does: "Scene.ImageConstellation-*.Renderable.Opacity".
+ */
+export interface ShowDefault {
+  uri: string;
+  value: boolean | number | number[] | string;
+}
+
+/** Text for a default's value: "1", "true", "1, 0.5, 0", "Orion". */
+export function formatDefaultValue(v: ShowDefault['value']): string {
+  return Array.isArray(v) ? v.join(', ') : String(v);
+}
+
+/** Parse what was typed for a default's value: true/false, a number, numbers separated by commas, else text. */
+export function parseDefaultValue(text: string): ShowDefault['value'] | null {
+  const t = text.trim();
+  if (t === '') return null;
+  if (t === 'true' || t === 'false') return t === 'true';
+  const parts = t.split(',').map((x) => x.trim());
+  const nums = parts.map(Number);
+  if (parts.every((x) => x !== '') && nums.every(Number.isFinite)) return nums.length === 1 ? nums[0]! : nums;
+  return t;
+}
+
 export interface DeviceEntry {
   /** Substring of the OS device name. */
   match: string;

@@ -10,6 +10,7 @@
   import MappingDialog from './ui/MappingDialog.svelte';
   import LoadDialog from './ui/LoadDialog.svelte';
   import SystemPanel from './ui/SystemPanel.svelte';
+  import ShowDefaults from './ui/ShowDefaults.svelte';
   import Window from './ui/components/Window.svelte';
 
   show.init();
@@ -36,6 +37,10 @@
   <Window id="mappings">
     {#snippet meta()}<span class="readout muted">{show.bindings.length} TOTAL</span>{/snippet}
     <MappingsList onedit={edit} />
+  </Window>
+  <Window id="defaults">
+    {#snippet meta()}<span class="readout muted">{show.file.defaults.length}</span>{/snippet}
+    <ShowDefaults />
   </Window>
   <SystemPanel />
 </main>

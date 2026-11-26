@@ -19,6 +19,14 @@ export function luaValue(v: unknown): string {
   return 'nil';
 }
 
+/**
+ * One script that applies the show defaults. setPropertyValue (not ...Single)
+ * so `*` in a URI reaches every matching property.
+ */
+export function defaultsLua(defaults: readonly { uri: string; value: unknown }[]): string {
+  return defaults.map((d) => `openspace.setPropertyValue(${luaString(d.uri)}, ${luaValue(d.value)})`).join('\n');
+}
+
 /** Interpolated set: OpenSpace animates to `value` over `seconds` with an easing function. */
 export function setPropertyLua(uri: string, value: unknown, seconds: number, easing = 'Linear'): string {
   return `openspace.setPropertyValueSingle(${luaString(uri)}, ${luaValue(value)}, ${seconds}, ${luaString(easing)})`;

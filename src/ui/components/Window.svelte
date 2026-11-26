@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * A numbered section of the page (01-09): collapses from its header, closes
+   * A numbered section of the page (01-10): collapses from its header, closes
    * with ✕ (reopen from the PANELS menu on the title), outlined in the panel gray.
    */
   import type { Snippet } from 'svelte';

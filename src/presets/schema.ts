@@ -3,7 +3,7 @@
  * v2: a MIDI source can name one of its device's extra ports (`port`).
  * Every loader (file, autosave) goes through migrate().
  */
-import { scriptsOf, type Binding, type DeviceEntry, type Palette } from '../core/types';
+import { scriptsOf, type Binding, type DeviceEntry, type Palette, type ShowDefault } from '../core/types';
 import { DEFAULT_PALETTE } from './palettes';
 
 export const CURRENT_SCHEMA_VERSION = 2;
@@ -17,6 +17,8 @@ export interface MappingFileV2 {
   /** Reserved for cues (post-v1). */
   cues: unknown[];
   palette: Palette;
+  /** Property values set on every connect to OpenSpace. */
+  defaults: ShowDefault[];
 }
 
 export type MappingFile = MappingFileV2;
@@ -29,6 +31,7 @@ export function emptyMappingFile(name = 'Untitled show'): MappingFile {
     banks: [{ id: 'global', bindings: [] }],
     cues: [],
     palette: { ...DEFAULT_PALETTE, colors: [...DEFAULT_PALETTE.colors] },
+    defaults: [],
   };
 }
 
@@ -151,6 +154,20 @@ export function migrateWithWarnings(input: unknown): MigrateResult {
     } else warnings.push('The palette needs 4 to 16 colors; the default palette is used instead.');
   }
 
+  const defaults: ShowDefault[] = [];
+  for (const d of Array.isArray(file.defaults) ? file.defaults : []) {
+    const ok =
+      isObject(d) &&
+      typeof d.uri === 'string' &&
+      d.uri.trim() !== '' &&
+      (typeof d.value === 'boolean' ||
+        (typeof d.value === 'number' && Number.isFinite(d.value)) ||
+        typeof d.value === 'string' ||
+        (Array.isArray(d.value) && d.value.length > 0 && d.value.every((x) => typeof x === 'number' && Number.isFinite(x))));
+    if (ok) defaults.push({ uri: (d.uri as string).trim(), value: d.value as ShowDefault['value'] });
+    else warnings.push('A show default without a property or a usable value was skipped.');
+  }
+
   return {
     file: {
       schemaVersion: 2,
@@ -159,6 +176,7 @@ export function migrateWithWarnings(input: unknown): MigrateResult {
       banks,
       cues: Array.isArray(file.cues) ? file.cues : [],
       palette,
+      defaults,
     },
     warnings,
   };

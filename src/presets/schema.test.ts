@@ -141,3 +141,27 @@ describe('on/off fade options', () => {
     expect(bool({ fadeSeconds: 'slow' })).not.toHaveProperty('fadeSeconds');
   });
 });
+
+describe('show defaults', () => {
+  it('keeps valid defaults and skips broken ones with a warning', () => {
+    const { file, warnings } = migrateWithWarnings({
+      schemaVersion: 2,
+      defaults: [
+        { uri: 'Scene.ImageConstellation-*.Renderable.Opacity', value: 1 },
+        { uri: 'Scene.X.Renderable.MultiplyColor', value: [1, 0.5, 0] },
+        { uri: 'Scene.Y.Renderable.Enabled', value: true },
+        { uri: '', value: 1 },
+        { uri: 'Scene.Z', value: { a: 1 } },
+      ],
+    });
+    expect(file.defaults).toEqual([
+      { uri: 'Scene.ImageConstellation-*.Renderable.Opacity', value: 1 },
+      { uri: 'Scene.X.Renderable.MultiplyColor', value: [1, 0.5, 0] },
+      { uri: 'Scene.Y.Renderable.Enabled', value: true },
+    ]);
+    expect(warnings).toHaveLength(2);
+  });
+  it('a file without defaults gets an empty list', () => {
+    expect(migrate({ schemaVersion: 1 }).defaults).toEqual([]);
+  });
+});
