@@ -118,6 +118,19 @@ describe('direct property control', () => {
     ]);
   });
 
+  it("fade options: 'direct' sets Enabled only; fadeSeconds sets the fade time", () => {
+    const bool = (extra: object): Binding => ({
+      id: 'b', name: '', muted: false, source: note(5),
+      action: { type: 'property.bool', target: enabled, behavior: 'toggle', ...extra },
+    } as Binding);
+    const direct = setup([bool({ enable: 'direct' })], { fade: true });
+    direct.midi([0x90, 5, 127]);
+    expect(direct.events).toEqual([{ kind: 'set', uri: enabled.uri, value: true }]);
+    const slow = setup([bool({ fadeSeconds: 2.5 })], { fade: true });
+    slow.midi([0x90, 5, 127]);
+    expect(slow.events).toEqual([{ kind: 'lua', script: 'openspace.fadeIn("Scene.EarthTrail.Renderable", 2.5)' }]);
+  });
+
   it('still sets plain bool properties directly', () => {
     const { events, midi } = setup([
       { id: 'b', name: '', muted: false, source: note(5), action: { type: 'property.bool', target: enabled, behavior: 'toggle' } },

@@ -91,14 +91,26 @@ export interface PropertySetAction {
 }
 
 /** MIDI note -> bool property. */
-export interface PropertyBoolAction {
+/**
+ * How an on/off mapping drives a renderable's `Enabled` when the renderable
+ * also has a `Fade`. Enabled alone leaves Fade where it was (often 0, so the
+ * thing stays invisible); fading sets both, the way the OpenSpace GUI does.
+ */
+export interface EnableStyle {
+  /** 'fade' (default): openspace.fadeIn/fadeOut. 'direct': set Enabled and nothing else. */
+  enable?: 'fade' | 'direct';
+  /** Fade time in seconds. Absent: OpenSpace's own FadeDuration for MIDI, 0 for beat and EQ. */
+  fadeSeconds?: number;
+}
+
+export interface PropertyBoolAction extends EnableStyle {
   type: 'property.bool';
   target: PropertyRef;
   behavior: 'instant' | 'toggle';
 }
 
 /** EQ -> bool property: on above threshold. */
-export interface PropertyThresholdAction {
+export interface PropertyThresholdAction extends EnableStyle {
   type: 'property.threshold';
   target: PropertyRef;
   threshold: number;
@@ -158,7 +170,7 @@ export interface AppAction {
 }
 
 /** Beat -> bool flips every N beats. */
-export interface BeatToggleAction {
+export interface BeatToggleAction extends EnableStyle {
   type: 'beat.toggle';
   target: PropertyRef;
 }

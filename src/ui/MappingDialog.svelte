@@ -26,6 +26,7 @@
     type EqBinding,
     type MidiSource,
     type CycleValue,
+    type EnableStyle,
     type PropertyRef,
     type ValueKind,
   } from '../core/types';
@@ -55,6 +56,10 @@
   let invert = $state(false);
   let interpolate = $state(false);
   let behavior: 'instant' | 'toggle' = $state('instant');
+  /** On/off on a renderable: fade in/out, or set Enabled directly (EnableStyle). */
+  let enable: 'fade' | 'direct' = $state('fade');
+  /** Fade seconds; blank = the default (OpenSpace's for MIDI, 0 for beat and EQ). */
+  let fadeText = $state('');
   let affectBinding = $state('');
   let affectAdjust: 'mute' | 'range' | 'interval' = $state('mute');
   let actions: string[] = $state([]);
@@ -151,6 +156,30 @@
     return { values: k === 'int' || k === 'option' ? vals.map(Math.round) : vals };
   }
 
+  function loadEnable(a: EnableStyle) {
+    enable = a.enable ?? 'fade';
+    fadeText = a.fadeSeconds === undefined ? '' : String(a.fadeSeconds);
+  }
+
+  /** A renderable's Enabled with a Fade next to it: offer fade vs direct. */
+  const fadeable = $derived.by(() => {
+    const uri = (prop as PropertyRef | null)?.uri;
+    if (!uri?.endsWith('.Enabled')) return false;
+    const fade = `${uri.slice(0, -'.Enabled'.length)}.Fade`;
+    return discovery.properties.some((p) => p.uri === fade);
+  });
+
+  /** The EnableStyle fields to save, or an error. Defaults are left out of the file. */
+  function enableStyle(): { style: EnableStyle } | { error: string } {
+    if (!fadeable) return { style: {} };
+    if (enable === 'direct') return { style: { enable: 'direct' } };
+    const text = fadeText.trim();
+    if (text === '') return { style: {} };
+    const seconds = Number(text);
+    if (!Number.isFinite(seconds) || seconds < 0) return { error: 'Fade time must be 0 or more seconds, or blank for the default.' };
+    return { style: { fadeSeconds: seconds } };
+  }
+
   // ---------- load existing ----------
   const nums = (v: number | number[]) => (Array.isArray(v) ? v.join(', ') : String(v));
   const initial = untrack(() => editing);
@@ -196,10 +225,12 @@
       case 'property.bool':
         prop = { ...a.target };
         behavior = a.behavior;
+        loadEnable(a);
         break;
       case 'property.threshold':
         prop = { ...a.target };
         threshold = a.threshold;
+        loadEnable(a);
         break;
       case 'bpm.affect':
         affectBinding = a.binding;
@@ -229,6 +260,7 @@
       case 'beat.toggle':
         bpmDrive = 'property';
         prop = { ...a.target };
+        loadEnable(a);
         break;
       case 'beat.value':
         bpmDrive = 'property';
@@ -394,7 +426,11 @@
       switch (midiType) {
         case 'direct': {
           if (!prop) return { binding: null, problem: 'Pick a property.' };
-          if (isBool) return { binding: { ...base, source, action: { type: 'property.bool', target: prop, behavior } }, problem: null };
+          if (isBool) {
+            const e = enableStyle();
+            if ('error' in e) return { binding: null, problem: e.error };
+            return { binding: { ...base, source, action: { type: 'property.bool', target: prop, behavior, ...e.style } }, problem: null };
+          }
           const mm = minMax();
           if (!mm) return { binding: null, problem: isVector ? `Min and max need ${size} numbers each.` : 'Min and max must be numbers.' };
           return { binding: { ...base, source, action: { type: 'property.set', target: prop, ...mm, curve, invert, interpolate } }, problem: null };
@@ -427,7 +463,11 @@
       const src = { kind: 'beat' as const, every, phaseOffset };
       if (bpmDrive === 'property') {
         if (!prop) return { binding: null, problem: 'Pick a property.' };
-        if (isBool) return { binding: { ...base, source: src, action: { type: 'beat.toggle', target: prop } }, problem: null };
+        if (isBool) {
+          const e = enableStyle();
+          if ('error' in e) return { binding: null, problem: e.error };
+          return { binding: { ...base, source: src, action: { type: 'beat.toggle', target: prop, ...e.style } }, problem: null };
+        }
         const mm = minMax();
         if (!mm) return { binding: null, problem: isVector ? `Min and max need ${size} numbers each.` : 'Min and max must be numbers.' };
         return { binding: { ...base, source: src, action: { type: 'beat.value', target: prop, ...mm, shape: pingpong ? 'pingpong' : 'ramp', ...(glideBeats !== null && glideBeats < every ? { glideBeats } : {}), easing } }, problem: null };
@@ -449,7 +489,11 @@
     if (!prop) return { binding: null, problem: 'Pick a property.' };
     const transform = { gain, attackMs, releaseMs };
     const src = { kind: 'eq' as const, band };
-    if (isBool) return { binding: { ...base, source: src, transform, action: { type: 'property.threshold', target: prop, threshold } }, problem: null };
+    if (isBool) {
+      const e = enableStyle();
+      if ('error' in e) return { binding: null, problem: e.error };
+      return { binding: { ...base, source: src, transform, action: { type: 'property.threshold', target: prop, threshold, ...e.style } }, problem: null };
+    }
     const mm = minMax();
     if (!mm) return { binding: null, problem: isVector ? `Min and max need ${size} numbers each.` : 'Min and max must be numbers.' };
     return { binding: { ...base, source: src, transform, action: { type: 'property.set', target: prop, ...mm, curve, invert, interpolate: false } }, problem: null };
@@ -491,6 +535,25 @@
     return b ? b.name || actionLabel(b, () => '') : id;
   };
 </script>
+
+{#snippet enableFields(defaultHint: string)}
+  {#if fadeable}
+    <fieldset class="inline">
+      <legend class="label">TURN ON</legend>
+      <button type="button" aria-pressed={enable === 'fade'} onclick={() => (enable = 'fade')}>FADE</button>
+      <button type="button" aria-pressed={enable === 'direct'} onclick={() => (enable = 'direct')}>DIRECT</button>
+      {#if enable === 'fade'}
+        <label class="seconds">
+          <input type="number" min="0" step="0.1" placeholder="default" value={fadeText} oninput={(e) => (fadeText = e.currentTarget.value)} aria-label="Fade seconds" />
+          <span class="muted small">s</span>
+        </label>
+        <span class="muted small">Fades in and out. Blank: {defaultHint}.</span>
+      {:else}
+        <span class="muted small">Sets Enabled only. Shows nothing if its Fade is at 0.</span>
+      {/if}
+    </fieldset>
+  {/if}
+{/snippet}
 
 {#snippet minMaxFields(labelMin: string, labelMax: string)}
   <div class="pair">
@@ -647,6 +710,7 @@
             <button type="button" aria-pressed={behavior === 'toggle'} onclick={() => (behavior = 'toggle')}>TOGGLE</button>
             <span class="muted small">{behavior === 'instant' ? 'On while held, off on release.' : 'Each press flips it.'}</span>
           </fieldset>
+          {@render enableFields("OpenSpace's fade time")}
         {:else if prop}
           {@render minMaxFields('MIN (CC 0)', 'MAX (CC 127)')}
           <div class="inline">
@@ -755,6 +819,7 @@
       <PropertyPicker value={prop} kinds={['bool', 'number', 'int', 'vector']} onpick={pickProperty} />
       {#if prop && isBool}
         <p class="muted small">Flips on and off every {everyLabel(every)}.</p>
+        {@render enableFields('0 s, on the beat')}
       {:else if prop}
         {@render minMaxFields('MIN', 'MAX')}
         <fieldset class="inline">
@@ -837,6 +902,7 @@
         <span class="label">ON ABOVE ({fmtNum(threshold)})</span>
         <input type="range" min="0" max="1" step="0.01" bind:value={threshold} />
       </label>
+      {@render enableFields('0 s')}
     {:else if prop}
       {@render minMaxFields('MIN (SILENCE)', 'MAX (FULL)')}
       <div class="inline">
@@ -1072,5 +1138,13 @@
     .pair.three {
       grid-template-columns: 1fr;
     }
+  }
+  .seconds {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .seconds input {
+    width: 6em;
   }
 </style>

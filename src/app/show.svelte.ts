@@ -143,11 +143,7 @@ class Show {
       {
         available: (b) => this.#available(b),
         limits: (uri) => this.#propLimits.get(uri),
-        fadeOwner: (uri) => {
-          if (!uri.endsWith('.Enabled')) return undefined;
-          const owner = uri.slice(0, -'.Enabled'.length);
-          return this.#propSet.has(`${owner}.Fade`) ? owner : undefined;
-        },
+        fadeOwner: (uri) => this.fadeOwner(uri),
       },
     );
     this.subs = new PropertySubscriptions((uri, value) => this.#onPropertyValue(uri, value));
@@ -360,6 +356,16 @@ class Show {
   #available(b: Binding): boolean {
     if (!this.#discoveryReady) return true;
     return requiredProperties(b).every((u) => this.#propSet.has(u)) && requiredActions(b).every((a) => this.#actionSet.has(a));
+  }
+
+  /**
+   * For an `...Enabled` property whose owner also has a `Fade` (a renderable):
+   * the owner's URI. Such targets can be faded in and out (EnableStyle).
+   */
+  fadeOwner(uri: string): string | undefined {
+    if (!uri.endsWith('.Enabled')) return undefined;
+    const owner = uri.slice(0, -'.Enabled'.length);
+    return this.#propSet.has(`${owner}.Fade`) ? owner : undefined;
   }
 
   /** For the UI: names of targets this binding needs that aren't in the scene. */

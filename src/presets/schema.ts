@@ -191,6 +191,12 @@ function bindingProblem(b: unknown, devices: Record<string, DeviceEntry>): strin
     // Port 1 is the main port, stored as no port at all.
     if (typeof port !== 'number' || !Number.isInteger(port) || port < 2 || port > 16) delete b.source.port;
   }
+  // On/off fade options: drop anything unrecognized, which means the default (fade).
+  if (b.action.enable !== undefined && b.action.enable !== 'fade' && b.action.enable !== 'direct') delete b.action.enable;
+  if (b.action.fadeSeconds !== undefined) {
+    const s = b.action.fadeSeconds;
+    if (typeof s !== 'number' || !Number.isFinite(s) || s < 0) delete b.action.fadeSeconds;
+  }
   if (typeof b.muted !== 'boolean') b.muted = false;
   if (typeof b.name !== 'string') b.name = '';
   if (b.source.kind === 'eq' && !isObject(b.transform)) b.transform = { gain: 1, attackMs: 10, releaseMs: 200 };

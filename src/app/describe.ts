@@ -3,7 +3,7 @@ import type { ControllerProfile } from '../core/profile';
 import { findControl } from '../core/profile';
 import { portLabel } from '../core/devices';
 import { formatRate } from '../core/timeunits';
-import { LUA_DELTA_TIME, everyLabel, glideBeatsOf, type Binding, type MidiSource } from '../core/types';
+import { LUA_DELTA_TIME, everyLabel, glideBeatsOf, type Binding, type EnableStyle, type MidiSource } from '../core/types';
 
 export function fmtNum(v: unknown): string {
   if (typeof v === 'number') {
@@ -41,15 +41,21 @@ export function shortUri(uri: string): string {
   return `${parts[0]} › ${parts[parts.length - 1]}`;
 }
 
+/** " · direct" or " · fade 2 s" when an on/off mapping isn't using its default. */
+function enableLabel(a: EnableStyle): string {
+  if (a.enable === 'direct') return ' · direct';
+  return a.fadeSeconds === undefined ? '' : ` · fade ${fmtNum(a.fadeSeconds)} s`;
+}
+
 export function actionLabel(b: Binding, bindingName: (id: string) => string): string {
   const a = b.action;
   switch (a.type) {
     case 'property.set':
       return `${shortUri(a.target.uri)} ${fmtNum(a.min)}–${fmtNum(a.max)}${a.curve === 'exp' ? ' exp' : ''}`;
     case 'property.bool':
-      return `${shortUri(a.target.uri)} ${a.behavior === 'toggle' ? 'toggle' : 'while held'}`;
+      return `${shortUri(a.target.uri)} ${a.behavior === 'toggle' ? 'toggle' : 'while held'}${enableLabel(a)}`;
     case 'property.threshold':
-      return `${shortUri(a.target.uri)} on above ${fmtNum(a.threshold)}`;
+      return `${shortUri(a.target.uri)} on above ${fmtNum(a.threshold)}${enableLabel(a)}`;
     case 'bpm.affect':
       return `${a.adjust === 'mute' ? (a.behavior === 'toggle' ? 'Mute toggle' : 'Mute while held') : a.adjust === 'range' ? 'Range' : 'Beat interval'} of "${bindingName(a.binding)}"`;
     case 'action.trigger':
@@ -66,7 +72,7 @@ export function actionLabel(b: Binding, bindingName: (id: string) => string): st
     case 'app':
       return a.command === 'panic' ? 'PANIC' : a.command === 'resync' ? 'Resync downbeat' : 'Tap tempo';
     case 'beat.toggle':
-      return `${shortUri(a.target.uri)} flips`;
+      return `${shortUri(a.target.uri)} flips${enableLabel(a)}`;
     case 'beat.value':
       return `${shortUri(a.target.uri)} ${fmtNum(a.min)}–${fmtNum(a.max)} ${a.shape === 'pingpong' ? 'up/down' : 'ramp'}, glide ${everyLabel(glideBeatsOf(a, b.source.kind === 'beat' ? b.source.every : 1))}${a.easing && a.easing !== 'Linear' ? ` ${a.easing.replace(/Ease/, ' ').replace(/InOut$/, 'in-out').replace(/In$/, 'in').replace(/Out$/, 'out').toLowerCase()}` : ''}`;
     case 'beat.actions':

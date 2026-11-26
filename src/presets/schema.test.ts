@@ -126,3 +126,18 @@ describe('v1 -> v2: one device per controller', () => {
     expect(file.banks[0]!.bindings[0]!.source).not.toHaveProperty('port');
   });
 });
+
+describe('on/off fade options', () => {
+  const bool = (action: object) =>
+    migrate({
+      schemaVersion: 2,
+      devices: { apc: { match: 'APC40 mkII' } },
+      banks: [{ id: 'g', bindings: [midiBinding('b', { type: 'property.bool', target: { uri: 'Scene.X.Renderable.Enabled', type: 'Bool' }, behavior: 'toggle', ...action })] }],
+    }).banks[0]!.bindings[0]!.action;
+  it('keeps valid options and drops invalid ones', () => {
+    expect(bool({ enable: 'direct' })).toMatchObject({ enable: 'direct' });
+    expect(bool({ fadeSeconds: 2 })).toMatchObject({ fadeSeconds: 2 });
+    expect(bool({ enable: 'sometimes', fadeSeconds: -1 })).not.toHaveProperty('enable');
+    expect(bool({ fadeSeconds: 'slow' })).not.toHaveProperty('fadeSeconds');
+  });
+});

@@ -30,6 +30,7 @@ import {
   type BeatInterval,
   type Binding,
   type EqBand,
+  type EnableStyle,
   type EqBinding,
   type MidiBinding,
   type MidiMessage,
@@ -384,7 +385,7 @@ export class Engine {
         if (next === undefined) return;
         r.toggle = next;
         r.last = next;
-        this.#setBool(a.target.uri, next, t);
+        this.#setBool(a.target.uri, next, t, a);
         this.#led(s, next ? 'on' : 'off');
         return;
       }
@@ -481,18 +482,20 @@ export class Engine {
   }
 
   /**
-   * Turn a bool property on or off. Renderable `Enabled` goes through
-   * openspace.fadeIn/fadeOut (default fade time, or `fadeSeconds`), which also
-   * sets Fade; anything else is a plain set.
+   * Turn a bool property on or off. A renderable's `Enabled` goes through
+   * openspace.fadeIn/fadeOut unless the mapping says 'direct'; the fade time
+   * is the mapping's, else `defaultSeconds`, else OpenSpace's FadeDuration.
+   * Anything else is a plain set.
    */
-  #setBool(uri: string, value: boolean, t: number, fadeSeconds?: number): void {
+  #setBool(uri: string, value: boolean, t: number, style: EnableStyle, defaultSeconds?: number): void {
     this.#drivenAt.set(uri, t);
-    const owner = this.#env.fadeOwner?.(uri);
+    const owner = style.enable === 'direct' ? undefined : this.#env.fadeOwner?.(uri);
     if (!owner) {
       this.#out.event({ kind: 'set', uri, value }, t);
       return;
     }
-    const time = fadeSeconds === undefined ? '' : `, ${fadeSeconds}`;
+    const seconds = style.fadeSeconds ?? defaultSeconds;
+    const time = seconds === undefined ? '' : `, ${seconds}`;
     this.#out.event({ kind: 'lua', script: `openspace.${value ? 'fadeIn' : 'fadeOut'}(${JSON.stringify(owner)}${time})` }, t);
   }
 
@@ -526,7 +529,7 @@ export class Engine {
         const next = state > 0;
         r.toggle = next;
         r.last = next;
-        this.#setBool(a.target.uri, next, t);
+        this.#setBool(a.target.uri, next, t, a);
         return;
       }
       case 'property.cycle': {
@@ -593,8 +596,8 @@ export class Engine {
         if (r.toggle === next) return;
         r.toggle = next;
         r.last = next;
-        // On the beat: no fade time, but still through fadeIn so Fade is set.
-        this.#setBool(a.target.uri, next, now, 0);
+        // On the beat: no fade time unless asked for, but still through fadeIn so Fade is set.
+        this.#setBool(a.target.uri, next, now, a, 0);
         return;
       }
       case 'beat.value': {
@@ -659,8 +662,7 @@ export class Engine {
       if (r.toggle === on) return;
       r.toggle = on;
       r.last = on;
-      this.#drivenAt.set(a.target.uri, now);
-      this.#out.event({ kind: 'set', uri: a.target.uri, value: on }, now);
+      this.#setBool(a.target.uri, on, now, a, 0);
       return;
     }
     this.#sendPropertyValue(b, a, a.invert ? 1 - r.env : r.env, now);
