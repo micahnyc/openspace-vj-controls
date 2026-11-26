@@ -117,6 +117,7 @@ class Show {
   #propSet = new Set<string>();
   /** Switched-off devices already warned about this session (cleared when switched back on and played). */
   #warnedOff = new Set<string>();
+  #started = false;
   #propLimits = new Map<string, { min?: number | number[]; max?: number | number[] }>();
   #actionSet = new Set<string>();
   #discoveryReady = false;
@@ -158,102 +159,111 @@ class Show {
 
   // ---------------- lifecycle ----------------
 
-  /** Call once from the root component (inside an effect root). */
+  /**
+   * Start everything once per page: MIDI, audio and OpenSpace listeners, the
+   * ticker, autosave. Safe to call again (a hot reload of App re-runs it):
+   * a second start would handle every MIDI message twice, so a toggle flips
+   * on and straight back off. Effects live in their own root, not App's.
+   */
   init(): void {
-    const saved = readAutosave();
-    if (saved) {
-      try {
-        const { file, warnings } = migrateWithWarnings(saved);
-        this.file = file;
-        if (warnings.length) this.note(`Autosave restored with ${warnings.length} problem(s): ${warnings.join(' ')}`, true);
-      } catch (e) {
-        this.note(`Couldn't restore autosave: ${String(e)}`, true);
+    if (this.#started) return;
+    this.#started = true;
+    $effect.root(() => {
+      const saved = readAutosave();
+      if (saved) {
+        try {
+          const { file, warnings } = migrateWithWarnings(saved);
+          this.file = file;
+          if (warnings.length) this.note(`Autosave restored with ${warnings.length} problem(s): ${warnings.join(' ')}`, true);
+        } catch (e) {
+          this.note(`Couldn't restore autosave: ${String(e)}`, true);
+        }
       }
-    }
-    this.applySendSettings();
-    this.#ticker = new Ticker((now) => this.#tick(now));
-    this.#restartTicker();
+      this.applySendSettings();
+      this.#ticker = new Ticker((now) => this.#tick(now));
+      this.#restartTicker();
 
-    midi.listen((ev) => this.#onMidi(ev));
-    audio.onLevels = (l) => this.engine.setEq(l);
-    audio.onOnset = (t) => {
-      if (settings.autoBpm && this.engine.tempo.source === 'audio') this.engine.tempo.nudgeToOnset(t);
-    };
-    audio.onEstimate = (e) => {
-      if (!settings.autoBpm) return;
-      // The lock waits for several agreeing, confident estimates before touching the clock.
-      const bpm = this.bpmLock.update(e, settings.bpmConfidence);
-      if (bpm !== null) {
-        this.engine.tempo.setBpm(bpm, performance.now(), 'audio');
-        this.note(`Detected tempo locked at ${bpm.toFixed(1)} BPM.`);
-      }
-    };
+      midi.listen((ev) => this.#onMidi(ev));
+      audio.onLevels = (l) => this.engine.setEq(l);
+      audio.onOnset = (t) => {
+        if (settings.autoBpm && this.engine.tempo.source === 'audio') this.engine.tempo.nudgeToOnset(t);
+      };
+      audio.onEstimate = (e) => {
+        if (!settings.autoBpm) return;
+        // The lock waits for several agreeing, confident estimates before touching the clock.
+        const bpm = this.bpmLock.update(e, settings.bpmConfidence);
+        if (bpm !== null) {
+          this.engine.tempo.setBpm(bpm, performance.now(), 'audio');
+          this.note(`Detected tempo locked at ${bpm.toFixed(1)} BPM.`);
+        }
+      };
 
-    connection.start(settings.host, settings.port);
-    void midi.request();
+      connection.start(settings.host, settings.port);
+      void midi.request();
 
-    $effect(() => {
-      // Re-index whenever mappings change; snapshot so the hot path never touches proxies.
-      const bindings = $state.snapshot(allBindings(this.file)) as Binding[];
-      this.engine.setBindings(bindings);
-      this.#mappedCcs = new Set(
-        bindings.flatMap((b) =>
-          b.source.kind === 'midi' && b.source.message === 'cc' && b.source.mode === 'absolute'
-            ? [`${b.source.device}|${b.source.channel}|${b.source.number}`]
-            : [],
-        ),
-      );
-      this.subs.sync(this.#mappedUris(bindings));
-      // New or edited knob mappings: show their positions, switch off rings that lost theirs.
-      untrack(() => this.#syncAllRings());
-    });
-
-    $effect(() => {
-      // Autosave on any change to the file.
-      const json = JSON.stringify(this.file);
-      if (this.#autosaveTimer) clearTimeout(this.#autosaveTimer);
-      this.#autosaveTimer = setTimeout(() => writeAutosave(JSON.parse(json) as MappingFile), 400);
-    });
-
-    $effect(() => {
-      this.#applyPalette(this.file.palette);
-    });
-
-    $effect(() => {
-      // Discovery cache -> fast lookup sets for missing-target checks and limits.
-      const props = discovery.properties;
-      const actions = discovery.actions;
-      this.#discoveryReady = discovery.propertiesState === 'ready' && discovery.actionsState === 'ready';
-      this.#propSet = new Set(props.map((p) => p.uri));
-      this.#propLimits = new Map(props.filter((p) => p.min !== undefined || p.max !== undefined).map((p) => [p.uri, { min: p.min, max: p.max }]));
-      this.#actionSet = new Set(actions.map((a) => a.identifier));
-    });
-
-    $effect(() => {
-      const session = connection.session;
-      const api = connection.api;
-      // untrack: only the connection should re-run this, not edits to the mappings it reads.
-      untrack(() => {
-        if (session > 0 && api) void this.#onConnected();
-        else this.#onDisconnected();
+      $effect(() => {
+        // Re-index whenever mappings change; snapshot so the hot path never touches proxies.
+        const bindings = $state.snapshot(allBindings(this.file)) as Binding[];
+        this.engine.setBindings(bindings);
+        this.#mappedCcs = new Set(
+          bindings.flatMap((b) =>
+            b.source.kind === 'midi' && b.source.message === 'cc' && b.source.mode === 'absolute'
+              ? [`${b.source.device}|${b.source.channel}|${b.source.number}`]
+              : [],
+          ),
+        );
+        this.subs.sync(this.#mappedUris(bindings));
+        // New or edited knob mappings: show their positions, switch off rings that lost theirs.
+        untrack(() => this.#syncAllRings());
       });
-    });
 
-    $effect(() => {
-      // Initialise every active controller once per connection: on page load, when selected, after replug.
-      void midi.portsVersion;
-      const rows = this.devices.filter((d) => d.active && d.known && d.connected);
-      const connected = new Set(this.devices.filter((d) => d.connected).map((d) => d.name));
-      untrack(() => {
-        // Forget unplugged devices so they are initialised again when they come back.
-        for (const name of [...this.#initialized]) if (!connected.has(name)) this.#initialized.delete(name);
-        rows.forEach((d) => this.#initDevice(d));
+      $effect(() => {
+        // Autosave on any change to the file.
+        const json = JSON.stringify(this.file);
+        if (this.#autosaveTimer) clearTimeout(this.#autosaveTimer);
+        this.#autosaveTimer = setTimeout(() => writeAutosave(JSON.parse(json) as MappingFile), 400);
       });
-    });
 
-    // Leave the controller dark when the page closes.
-    window.addEventListener('pagehide', () => {
-      for (const d of this.devices) if (d.active && d.known && d.connected) this.#clearLeds(d.name, d.profile);
+      $effect(() => {
+        this.#applyPalette(this.file.palette);
+      });
+
+      $effect(() => {
+        // Discovery cache -> fast lookup sets for missing-target checks and limits.
+        const props = discovery.properties;
+        const actions = discovery.actions;
+        this.#discoveryReady = discovery.propertiesState === 'ready' && discovery.actionsState === 'ready';
+        this.#propSet = new Set(props.map((p) => p.uri));
+        this.#propLimits = new Map(props.filter((p) => p.min !== undefined || p.max !== undefined).map((p) => [p.uri, { min: p.min, max: p.max }]));
+        this.#actionSet = new Set(actions.map((a) => a.identifier));
+      });
+
+      $effect(() => {
+        const session = connection.session;
+        const api = connection.api;
+        // untrack: only the connection should re-run this, not edits to the mappings it reads.
+        untrack(() => {
+          if (session > 0 && api) void this.#onConnected();
+          else this.#onDisconnected();
+        });
+      });
+
+      $effect(() => {
+        // Initialise every active controller once per connection: on page load, when selected, after replug.
+        void midi.portsVersion;
+        const rows = this.devices.filter((d) => d.active && d.known && d.connected);
+        const connected = new Set(this.devices.filter((d) => d.connected).map((d) => d.name));
+        untrack(() => {
+          // Forget unplugged devices so they are initialised again when they come back.
+          for (const name of [...this.#initialized]) if (!connected.has(name)) this.#initialized.delete(name);
+          rows.forEach((d) => this.#initDevice(d));
+        });
+      });
+
+      // Leave the controller dark when the page closes.
+      window.addEventListener('pagehide', () => {
+        for (const d of this.devices) if (d.active && d.known && d.connected) this.#clearLeds(d.name, d.profile);
+      });
     });
   }
 
