@@ -5,6 +5,7 @@
  */
 import { MAIN_PORT } from './devices';
 import type { MidiEvent } from './midi/parse';
+import { messageOf } from './profile';
 import type { OutMsg } from './scheduler';
 import { TempoClock } from './tempo';
 import {
@@ -31,6 +32,7 @@ import {
   type EqBand,
   type EqBinding,
   type MidiBinding,
+  type MidiMessage,
   type MidiSource,
   type PropertySetAction,
 } from './types';
@@ -84,8 +86,17 @@ export interface Runtime {
 const ECHO_GUARD_MS = 250;
 const PICKUP_TOLERANCE = 0.03;
 
-function midiAddr(device: string, port: number, message: 'cc' | 'note', channel: number, number: number): string {
+function midiAddr(device: string, port: number, message: MidiMessage, channel: number, number: number): string {
   return `${device}|${port}|${message}|${channel}|${number}`;
+}
+
+/**
+ * Pitch bend (-1..+1) as an absolute CC-style event: value 0..1 with rest at
+ * exactly 0.5, raw 0-127 for the button paths (rest = 63, so not "pressed").
+ */
+function bendAsFader(ev: MidiEvent): MidiEvent {
+  const x = clamp01(((ev.value ?? 0) + 1) / 2);
+  return { ...ev, kind: 'cc', number: 0, value: x, raw: Math.floor(x * 127) };
 }
 
 /** LEDs and knob rings live on the main port; controls on extra ports get no feedback. */
@@ -282,14 +293,18 @@ export class Engine {
 
   /** `port`: which of the device's ports the event came in on (1 = main). */
   handleMidi(device: string, ev: MidiEvent, port = MAIN_PORT): void {
-    if (this.gated || ev.channel === null || ev.number === null || ev.raw === null) return;
-    const message = ev.kind === 'cc' ? 'cc' : ev.kind === 'noteon' || ev.kind === 'noteoff' ? 'note' : null;
+    if (this.gated || ev.channel === null || ev.raw === null) return;
+    const message = messageOf(ev.kind);
     if (!message) return;
-    const list = this.#byAddr.get(midiAddr(device, port, message, ev.channel, ev.number));
+    const number = message === 'pitchbend' ? 0 : ev.number;
+    if (number === null) return;
+    const list = this.#byAddr.get(midiAddr(device, port, message, ev.channel, number));
     if (!list) return;
+    // A pitch bend wheel acts as an absolute fader with 14-bit resolution; at rest it sits at 0.5.
+    const e = message === 'pitchbend' ? bendAsFader(ev) : ev;
     for (const b of list) {
       if (b.muted || !this.#env.available(b)) continue;
-      this.#midiBinding(b, ev);
+      this.#midiBinding(b, e);
     }
   }
 

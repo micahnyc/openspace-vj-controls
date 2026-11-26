@@ -19,8 +19,14 @@ export function everyLabel(n: number): string {
 
 /** relative-signed-bit7 is two's complement (the APC40 profile's name for it). */
 export type EncoderMode = 'absolute' | 'relative-signed-bit7' | 'relative-sign-magnitude' | 'relative-binary-offset';
-/** selector: a button that cycles through states itself and reports the state as note velocity (APC40 A|B). */
-export type ControlType = 'slider' | 'knob' | 'encoder' | 'pad' | 'button' | 'selector';
+/**
+ * selector: a button that cycles through states itself and reports the state as note velocity (APC40 A|B).
+ * wheel: a spring-loaded pitch bend wheel; at rest it sits at the middle of its range.
+ */
+export type ControlType = 'slider' | 'knob' | 'encoder' | 'pad' | 'button' | 'selector' | 'wheel';
+
+/** pitchbend: 14-bit, one per channel, so `number` is unused (0). */
+export type MidiMessage = 'cc' | 'note' | 'pitchbend';
 
 /** What kind of value a property takes, derived from its OpenSpace type. */
 /** string: one text value. list: a list of strings (StringList, Selection such as constellation selection). */
@@ -34,7 +40,8 @@ export interface MidiSource {
   port?: number;
   /** 1-16 */
   channel: number;
-  message: 'cc' | 'note';
+  message: MidiMessage;
+  /** CC or note number; 0 for pitch bend. */
   number: number;
   /** For CCs. */
   mode: EncoderMode;

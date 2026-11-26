@@ -35,7 +35,7 @@
     }
   ],
   "source": "https://cdn.inmusicbrands.com/akai/mpk-mini-4/guides/MPK%20mini%20IV%20-%20User%20Guide%20-%20v1.2.pdf",
-  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the other ports; they are not named here, but MIDI learn records the port and works for them. The pitch wheel sends pitch bend, which profiles cannot name. Keys, pads, knobs, mod wheel and the bank button were checked on hardware in preset USER1 (2026-11-26); the sustain pedal is unverified.",
+  "notes": "Use a User Preset (SHIFT + PLUGIN/DAW); the DAW and Plugin presets remap knobs and pads. Performance data (keys, pads, knobs, wheels, sustain) comes on port 1 (\"MPK mini IV\"). Transport buttons and the screen encoder send on the other ports; they are not named here, but MIDI learn records the port and works for them. Keys, pads, knobs, both wheels and the bank button were checked on hardware in preset USER1 (2026-11-26); the sustain pedal is unverified.",
   "feedback": false,
   "feedbackNote": "No host-controlled LEDs: the app sends this device no LED or ring messages (they could be forwarded out its MIDI DIN port as notes).",
   "defaults": {
@@ -55,7 +55,7 @@
       "number": 24,
       "mode": "absolute",
       "group": "knobs",
-      "verify": "Endless knobs; the profile expects KnobM = Abs (Global Menu), which sends 0-127."
+      "note": "Endless knobs; the profile expects KnobM = Abs (Global Menu), which sends 0-127."
     },
     {
       "id": "knob-2",
@@ -139,7 +139,7 @@
         "row": 1,
         "col": 0
       },
-      "verify": "Notes mode only; CC# and Prog Change pad modes send other messages. Pad pressure arrives as poly aftertouch, which profiles do not name."
+      "note": "Notes mode only; CC# and Prog Change pad modes send other messages. Pad pressure arrives as poly aftertouch, which profiles do not name."
     },
     {
       "id": "pad-a2",
@@ -244,7 +244,7 @@
         "row": 1,
         "col": 0
       },
-      "verify": "Notes mode only; CC# and Prog Change pad modes send other messages. Pad pressure arrives as poly aftertouch, which profiles do not name."
+      "note": "Notes mode only; CC# and Prog Change pad modes send other messages. Pad pressure arrives as poly aftertouch, which profiles do not name."
     },
     {
       "id": "pad-b2",
@@ -345,7 +345,7 @@
       "channel": 1,
       "number": 48,
       "group": "keys",
-      "verify": "Notes are for octave 0; OCT -/+ shifts them, so learn keys at octave 0."
+      "note": "Notes are for octave 0; OCT -/+ shifts them, so learn keys at octave 0."
     },
     {
       "id": "key-49",
@@ -564,6 +564,16 @@
       "group": "keys"
     },
     {
+      "id": "pitch-wheel",
+      "label": "Pitch wheel",
+      "type": "wheel",
+      "kind": "pitchbend",
+      "channel": 1,
+      "number": 0,
+      "group": "wheels",
+      "note": "Springs back to the middle: at rest it sits halfway between min and max (with an exp curve, at the geometric middle: 0.5x-2x rests at 1x)."
+    },
+    {
       "id": "mod-wheel",
       "label": "Mod wheel",
       "type": "slider",
@@ -582,7 +592,7 @@
       "number": 12,
       "mode": "absolute",
       "group": "pads",
-      "verify": "Also switches the pad bank on the MPK itself (127 on press, 0 on release)."
+      "note": "Also switches the pad bank on the MPK itself (127 on press, 0 on release)."
     },
     {
       "id": "sustain",
@@ -593,7 +603,7 @@
       "number": 64,
       "mode": "absolute",
       "group": "wheels",
-      "verify": "If the pedal reads inverted, flip Sust in the Global Menu."
+      "verify": "Not checked on hardware yet. If the pedal reads inverted, flip Sust in the Global Menu."
     }
   ]
 }

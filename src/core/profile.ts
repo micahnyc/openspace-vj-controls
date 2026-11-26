@@ -3,20 +3,24 @@
  */
 import type { MidiEvent } from './midi/parse';
 
-/** selector: a button that cycles through states itself and reports the state as note velocity (APC40 A|B). */
-export type ControlType = 'slider' | 'knob' | 'encoder' | 'pad' | 'button' | 'selector';
+/** selector: a button that cycles through states itself and reports the state as note velocity (APC40 A|B). wheel: pitch bend. */
+export type ControlType = 'slider' | 'knob' | 'encoder' | 'pad' | 'button' | 'selector' | 'wheel';
 
 export interface ProfileControl {
   id: string;
   label: string;
   type: ControlType;
-  kind: 'cc' | 'note';
+  kind: 'cc' | 'note' | 'pitchbend';
   /** 1-16 */
   channel: number;
+  /** CC or note number; 0 for pitch bend. */
   number: number;
   mode?: string;
   group?: string;
+  /** Something not yet confirmed on hardware (shown as VERIFY in the MIDI monitor). */
   verify?: string;
+  /** Advice for using the control, shown when it is learned. */
+  note?: string;
   /** For selectors: state names, indexed by note velocity (note off = state 0). */
   states?: string[];
   /** 'rgb' pads take a color index as velocity; others are on/off. */
@@ -65,10 +69,15 @@ export function findControl(
   profile: ControllerProfile,
   ev: Pick<MidiEvent, 'channel' | 'kind' | 'number'>,
 ): ProfileControl | undefined {
-  if (ev.channel === null || ev.number === null) return undefined;
-  const kind = ev.kind === 'cc' ? 'cc' : ev.kind === 'noteon' || ev.kind === 'noteoff' ? 'note' : null;
-  if (!kind) return undefined;
-  return profile.controls.find(
-    (c) => c.kind === kind && c.channel === ev.channel && c.number === ev.number,
-  );
+  const kind = messageOf(ev.kind);
+  if (!kind || ev.channel === null) return undefined;
+  const number = kind === 'pitchbend' ? 0 : ev.number;
+  if (number === null) return undefined;
+  return profile.controls.find((c) => c.kind === kind && c.channel === ev.channel && c.number === number);
+}
+
+/** The mappable message a MIDI event is: CC, note (on or off) or pitch bend; null for the rest. */
+export function messageOf(kind: MidiEvent['kind']): 'cc' | 'note' | 'pitchbend' | null {
+  if (kind === 'cc' || kind === 'pitchbend') return kind;
+  return kind === 'noteon' || kind === 'noteoff' ? 'note' : null;
 }

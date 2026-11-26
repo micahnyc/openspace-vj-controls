@@ -22,6 +22,7 @@ import {
   targetKey,
   type Binding,
   type DeviceEntry,
+  type MidiMessage,
   type Palette,
 } from '../core/types';
 import { audio } from '../inputs/audio/audio.svelte';
@@ -43,7 +44,7 @@ export interface LearnCapture {
   /** Which of the device's ports it came in on (1 = main). */
   port: number;
   channel: number;
-  message: 'cc' | 'note';
+  message: MidiMessage;
   number: number;
   raw: number;
   control: ProfileControl | undefined;
@@ -477,7 +478,8 @@ class Show {
   #onMidi(ev: MidiEvent): void {
     const { unit, port } = this.portOf(ev.device);
     const alias = this.aliasFor(unit, true);
-    if (this.#learn && (ev.kind === 'cc' || ev.kind === 'noteon') && ev.channel !== null && ev.number !== null) {
+    const learnable = ev.kind === 'cc' || ev.kind === 'noteon' ? ev.number !== null : ev.kind === 'pitchbend';
+    if (this.#learn && learnable && ev.channel !== null) {
       // Learn listens to every connected device, so a new controller can be learned directly.
       const learn = this.#learn;
       this.#learn = null;
@@ -493,8 +495,8 @@ class Show {
         inputName: ev.device,
         port,
         channel: ev.channel,
-        message: ev.kind === 'cc' ? 'cc' : 'note',
-        number: ev.number,
+        message: ev.kind === 'cc' || ev.kind === 'pitchbend' ? ev.kind : 'note',
+        number: ev.number ?? 0,
         raw: ev.raw ?? 0,
         control: profile ? findControl(profile, ev) : undefined,
         raws: [ev.raw ?? 0],

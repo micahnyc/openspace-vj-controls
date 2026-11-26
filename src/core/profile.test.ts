@@ -17,9 +17,9 @@ describe('APC40 mkII profile', () => {
 });
 
 describe('MPK mini IV profile', () => {
-  it('has 52 controls with unique ids and unique MIDI addresses', () => {
-    expect(mpkProfile.controls).toHaveLength(52);
-    expect(new Set(mpkProfile.controls.map((c) => c.id)).size).toBe(52);
+  it('has 53 controls with unique ids and unique MIDI addresses', () => {
+    expect(mpkProfile.controls).toHaveLength(53);
+    expect(new Set(mpkProfile.controls.map((c) => c.id)).size).toBe(53);
     const addrs = mpkProfile.controls.map((c) => `${c.kind}:${c.channel}:${c.number}`);
     expect(new Set(addrs).size).toBe(addrs.length);
   });
@@ -31,6 +31,7 @@ describe('MPK mini IV profile', () => {
     expect(findControl(mpkProfile, { kind: 'noteon', channel: 10, number: 36 })?.label).toBe('Pad A1');
     expect(findControl(mpkProfile, { kind: 'noteon', channel: 1, number: 60 })?.label).toBe('Key C4');
     expect(findControl(mpkProfile, { kind: 'cc', channel: 1, number: 31 })?.label).toBe('Knob 8');
+    expect(findControl(mpkProfile, { kind: 'pitchbend', channel: 1, number: null })?.label).toBe('Pitch wheel');
   });
   it('turns LED feedback off; other devices keep it', () => {
     expect(wantsFeedback(mpkProfile)).toBe(false);

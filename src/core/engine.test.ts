@@ -84,6 +84,25 @@ describe('direct property control', () => {
     expect(engine.ledStates('apc')).toEqual([]);
   });
 
+  it('drives a property from a pitch bend wheel, resting at the middle of the range', () => {
+    const wheel: MidiBinding = { ...fader, id: 'w', source: { ...cc(0), message: 'pitchbend', control: 'wheel' } };
+    const { values, midi } = setup([wheel]);
+    midi([0xe0, 0x7f, 0x7f]); // full up
+    midi([0xe0, 0x00, 0x40]); // rest (8192)
+    midi([0xe0, 0x00, 0x00]); // full down
+    const got = values.map((v) => (v.msg as { value: number }).value);
+    expect(got).toHaveLength(3);
+    [1, 0.6, 0.2].forEach((want, i) => expect(got[i]).toBeCloseTo(want, 9));
+  });
+
+  it('only answers pitch bend on its own channel', () => {
+    const wheel: MidiBinding = { ...fader, id: 'w', source: { ...cc(0), message: 'pitchbend', control: 'wheel' } };
+    const { values, midi } = setup([wheel]);
+    midi([0xe1, 0x7f, 0x7f]);
+    midi([0xb0, 0, 127]); // CC 0 is not the wheel
+    expect(values).toHaveLength(0);
+  });
+
   it('skips muted bindings and bindings with a missing target', () => {
     const a = setup([{ ...fader, muted: true }]);
     a.midi([0xb0, 48, 127]);

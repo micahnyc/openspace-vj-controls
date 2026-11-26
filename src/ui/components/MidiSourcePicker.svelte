@@ -6,7 +6,7 @@
   import { findControl } from '../../core/profile';
   import { MAIN_PORT, portLabel } from '../../core/devices';
   import { guessEncoderMode } from '../../core/transforms';
-  import type { ControlType, EncoderMode, MidiSource } from '../../core/types';
+  import type { ControlType, EncoderMode, MidiMessage, MidiSource } from '../../core/types';
 
   interface Props {
     value: MidiSource | null;
@@ -22,7 +22,7 @@
   const profile = $derived(value ? show.profileFor(value.device) : undefined);
   const control = $derived(
     value && profile && !value.port
-      ? findControl(profile, { kind: value.message === 'cc' ? 'cc' : 'noteon', channel: value.channel, number: value.number })
+      ? findControl(profile, { kind: value.message === 'note' ? 'noteon' : value.message, channel: value.channel, number: value.number })
       : undefined,
   );
   const deviceOptions = $derived(Object.entries(show.file.devices));
@@ -43,7 +43,7 @@
       message: c.message,
       number: c.number,
       mode: (pc?.mode as EncoderMode | undefined) ?? 'absolute',
-      control: pc?.type ?? (c.message === 'note' ? 'pad' : 'slider'),
+      control: pc?.type ?? (c.message === 'note' ? 'pad' : c.message === 'pitchbend' ? 'wheel' : 'slider'),
       ...(pc?.states ? { states: pc.states.length } : {}),
     };
     onchange(src);
@@ -87,7 +87,7 @@
     onchange({ ...base, ...p });
   }
 
-  const CONTROL_TYPES: ControlType[] = ['slider', 'knob', 'encoder', 'pad', 'button', 'selector'];
+  const CONTROL_TYPES: ControlType[] = ['slider', 'knob', 'encoder', 'pad', 'button', 'selector', 'wheel'];
   const MODES: { v: EncoderMode; label: string }[] = [
     { v: 'absolute', label: 'Absolute' },
     { v: 'relative-signed-bit7', label: "Relative, two's complement" },
@@ -113,7 +113,9 @@
     <button type="button" class="link" onclick={() => (manual = !manual)} aria-expanded={manual}>BY HAND</button>
   </div>
   {#if guessing}<p class="muted small">Keep moving it so the app can tell a knob from an endless encoder…</p>{/if}
-  {#if control?.verify}<p class="small verify">Profile note: {control.verify}</p>{/if}
+  {#if control?.verify}<p class="small verify">Not yet checked on hardware: {control.verify}</p>{/if}
+  {#if control?.note}<p class="small muted">{control.note}</p>{/if}
+  {#if value?.message === 'pitchbend' && !control?.note}<p class="small muted">A bend wheel springs back to the middle: at rest it sits halfway between min and max.</p>{/if}
 
   {#if manual}
     <div class="grid">
@@ -129,19 +131,26 @@
       </label>
       <label>
         <span class="label">MESSAGE</span>
-        <select value={value?.message ?? 'cc'} onchange={(e) => patch({ message: e.currentTarget.value as 'cc' | 'note' })}>
+        <select
+          value={value?.message ?? 'cc'}
+          onchange={(e) => {
+            const message = e.currentTarget.value as MidiMessage;
+            patch(message === 'pitchbend' ? { message, number: 0, mode: 'absolute', control: 'wheel' } : { message });
+          }}
+        >
           <option value="cc">CC</option>
           <option value="note">Note</option>
+          <option value="pitchbend">Pitch bend</option>
         </select>
       </label>
       <label>
         <span class="label">CHANNEL</span>
         <input type="number" min="1" max="16" value={value?.channel ?? 1} onchange={(e) => patch({ channel: Math.min(16, Math.max(1, Number(e.currentTarget.value) || 1)) })} />
       </label>
-      <label>
+      {#if value?.message !== 'pitchbend'}<label>
         <span class="label">{value?.message === 'note' ? 'NOTE' : 'CC'}</span>
         <input type="number" min="0" max="127" value={value?.number ?? 0} onchange={(e) => patch({ number: Math.min(127, Math.max(0, Number(e.currentTarget.value) || 0)) })} />
-      </label>
+      </label>{/if}
       <label>
         <span class="label">CONTROL TYPE</span>
         <select value={value?.control ?? 'slider'} onchange={(e) => patch({ control: e.currentTarget.value as ControlType })}>

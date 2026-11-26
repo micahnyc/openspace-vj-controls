@@ -19,7 +19,9 @@ export function fmtNum(v: unknown): string {
 
 /** "CC 48 CH 01" style MIDI address. */
 export function midiAddress(s: Pick<MidiSource, 'message' | 'number' | 'channel'>): string {
-  return `${s.message === 'cc' ? 'CC' : 'NOTE'} ${s.number} CH ${String(s.channel).padStart(2, '0')}`;
+  const ch = `CH ${String(s.channel).padStart(2, '0')}`;
+  if (s.message === 'pitchbend') return `BEND ${ch}`;
+  return `${s.message === 'cc' ? 'CC' : 'NOTE'} ${s.number} ${ch}`;
 }
 
 export function sourceLabel(b: Binding, profile: ControllerProfile | undefined): string {
@@ -28,7 +30,7 @@ export function sourceLabel(b: Binding, profile: ControllerProfile | undefined):
   if (s.kind === 'eq') return s.band === 'level' ? 'Audio level' : `EQ ${s.band}`;
   // Profile controls are on the main port; on another port, name the port instead.
   if (s.port) return `${portLabel(s.port, profile)} · ${midiAddress(s)}`;
-  const control = profile ? findControl(profile, { kind: s.message === 'cc' ? 'cc' : 'noteon', channel: s.channel, number: s.number }) : undefined;
+  const control = profile ? findControl(profile, { kind: s.message === 'note' ? 'noteon' : s.message, channel: s.channel, number: s.number }) : undefined;
   return control ? control.label : midiAddress(s);
 }
 

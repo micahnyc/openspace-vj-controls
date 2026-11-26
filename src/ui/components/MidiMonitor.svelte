@@ -6,7 +6,7 @@
   import { onDestroy } from 'svelte';
   import { midi } from '../../inputs/midi/webmidi.svelte';
   import { toHex, type MidiEvent } from '../../core/midi/parse';
-  import { findControl, findProfile, type ProfileControl } from '../../core/profile';
+  import { findControl, findProfile, messageOf, type ProfileControl } from '../../core/profile';
   import { builtInProfiles } from '../../profiles';
   import { MAIN_PORT, portLabel, splitPort } from '../../core/devices';
 
@@ -45,8 +45,8 @@
     if (profileOnly && !profile) return;
     // Profile controls are on the main port; other ports reuse the same addresses for other things.
     const control = profile && port === MAIN_PORT ? findControl(profile, ev) : undefined;
-    // Profiles only name CCs and notes; aftertouch, pitch bend and sysex are not "missing" from them.
-    const unknown = !!profile && port === MAIN_PORT && !control && (ev.kind === 'cc' || ev.kind === 'noteon' || ev.kind === 'noteoff');
+    // Profiles name CCs, notes and pitch bend; aftertouch and sysex are not "missing" from them.
+    const unknown = !!profile && port === MAIN_PORT && !control && messageOf(ev.kind) !== null;
     if (unknown) unknownForProfile++;
     if (paused) return;
     pending.push({ seq: ++seq, ev, control, profileName: profile?.name, unknown });

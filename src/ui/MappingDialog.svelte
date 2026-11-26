@@ -262,7 +262,8 @@
   const isBool = $derived(pkind === 'bool');
   const size = $derived(prop ? vectorSize(prop.type) : 1);
   const isColor = $derived(!!prop && isVector && size >= 3 && /colou?r/i.test(prop.uri));
-  const isCc = $derived(source?.message === 'cc');
+  /** Continuous control: a CC, or a pitch bend wheel (which behaves as an absolute fader). */
+  const isCc = $derived(source?.message === 'cc' || source?.message === 'pitchbend');
   const isSelector = $derived(source?.control === 'selector');
   const continuousControl = $derived(!!source && isCc && source.control !== 'button');
   const bpmBindings = $derived(show.bindings.filter((b) => b.source.kind === 'beat'));
@@ -356,8 +357,8 @@
   $effect(() => {
     if (kind !== 'midi' || midiType !== 'affect' || !source) return;
     if (source.message === 'note' && affectAdjust !== 'mute') affectAdjust = 'mute';
-    if (source.message === 'cc' && affectAdjust === 'mute') {
-      affectAdjust = source.control === 'slider' ? 'range' : 'interval';
+    if (source.message !== 'note' && affectAdjust === 'mute') {
+      affectAdjust = source.control === 'slider' || source.control === 'wheel' ? 'range' : 'interval';
     }
   });
 
