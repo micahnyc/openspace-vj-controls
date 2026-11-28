@@ -595,6 +595,17 @@
       "note": "Also switches the pad bank on the MPK itself (127 on press, 0 on release)."
     },
     {
+      "id": "bank-minus",
+      "label": "Bank - button",
+      "type": "button",
+      "kind": "cc",
+      "channel": 1,
+      "number": 80,
+      "mode": "absolute",
+      "group": "buttons",
+      "note": "127 on press, 0 on release."
+    },
+    {
       "id": "sustain",
       "label": "Sustain pedal",
       "type": "button",
