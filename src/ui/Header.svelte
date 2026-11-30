@@ -25,6 +25,8 @@
         ? { light: '', text: 'OFF' }
         : { light: 'on-warn', text: connection.attempt > 0 ? 'RECONNECTING' : 'CONNECTING' },
   );
+  /** "v0.1.0 · ba145bc · 2026-11-30" (from vite.config.ts). */
+  const version = [`v${__APP_VERSION__}`, __APP_COMMIT__, __BUILD_DATE__].filter(Boolean).join(' · ');
   const activeDevices = $derived(show.devices.filter((d) => d.active && d.known && d.connected).length);
 </script>
 
@@ -63,6 +65,7 @@
         {#if hiddenCount}
           <button type="button" role="menuitem" class="mitem all" onclick={() => panels.showAll()}>SHOW ALL</button>
         {/if}
+        <span class="readout version" role="note">{version}</span>
       </div>
     {/if}
   </div>
@@ -232,5 +235,12 @@
     .header {
       padding: var(--space-3);
     }
+  }
+  .version {
+    display: block;
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    border-top: var(--stroke-hair) solid var(--rule);
+    color: var(--ink-muted);
+    font-size: 12px;
   }
 </style>
